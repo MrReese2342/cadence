@@ -1,0 +1,159 @@
+.insights {
+  overflow-wrap: anywhere;
+}
+.stats,
+.panels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.stats > div,
+.panels > div {
+  background: #101115;
+  border: 1px solid #ffffff0f;
+  border-radius: 16px;
+  padding: 18px;
+}
+.stats span,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stats svg {
+  width: 18px;
+  color: var(--accent);
+}
+.stats strong {
+  display: block;
+  font-size: 26px;
+  margin: 7px 0;
+}
+.insights small,
+.insights .foot,
+.legend {
+  color: #aaaeb8;
+  font-size: 12px;
+}
+.takeaway {
+  border-left: 3px solid var(--accent);
+  padding: 10px 14px;
+  background: #ffffff04;
+  line-height: 1.6;
+}
+.insights b {
+  margin: 0;
+}
+.panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+.panels h2 {
+  font-size: 19px;
+}
+.calendar {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0 12px;
+}
+.weekdays,
+.cells {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  gap: clamp(3px, 0.4vw, 6px);
+  grid-auto-flow: column;
+}
+.weekdays {
+  font-size: 10px;
+  text-align: center;
+  align-items: center;
+  color: #aaaeb8;
+}
+.cells {
+  flex: 1;
+  grid-template-columns: repeat(15, 1fr);
+}
+.weekly .cells {
+  grid-template-rows: repeat(4, 1fr);
+  grid-template-columns: repeat(13, 1fr);
+}
+.cells button {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  padding: 0;
+}
+.cells .chosen,
+.cells button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.legend {
+  justify-content: flex-end;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.legend i {
+  height: 12px;
+  width: 12px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.insights p {
+  line-height: 1.6;
+}
+@media (max-width: 900px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .stats {
+    gap: 7px;
+  }
+  .stats > div,
+  .panels > div {
+    padding: 10px;
+  }
+  .stats span,
+  .stats small {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .stats strong {
+    font-size: 18px;
+  }
+  .stats svg {
+    width: 14px;
+  }
+  .cells button {
+    border-radius: 2px;
+  }
+}
+.finding {
+  font-size: 16px;
+  color: #eee;
+  margin: 20px 0;
+}
+.bucket {
+  margin: 18px 0;
+  font-size: 13px;
+}
+.bucket .row {
+  gap: 5px;
+}
+.track {
+  margin-top: 8px;
+  background: #28292f;
+  height: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.track div {
+  height: 100%;
+  border-radius: inherit;
+}
