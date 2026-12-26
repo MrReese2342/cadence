@@ -146,6 +146,14 @@
   margin-top: 24px;
   overflow-wrap: anywhere;
 }
+.google-button {
+  min-height: 40px;
+  contain: inline-size;
+}
+/* Match Google's frame scheme so its transparent corners show the page. */
+.google-button iframe {
+  color-scheme: light;
+}
 .auth-divider {
   display: flex;
   align-items: center;

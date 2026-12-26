@@ -335,6 +335,7 @@ function GoogleButton({
   }
   useEffect(() => {
     let active = true;
+    let observer: ResizeObserver | undefined;
     Promise.all([loadGoogle(), auth("google/challenge", {})])
       .then(([google, { nonce }]) => {
         if (!active || !target.current) return;
@@ -345,13 +346,23 @@ function GoogleButton({
             if (active) void submit(credential);
           },
         });
-        google.renderButton(target.current, {
-          theme: "filled_black",
-          size: "large",
-          shape: "pill",
-          text: "continue_with",
-          width: Math.min(386, target.current.clientWidth),
+        const container = target.current;
+        let lastWidth = 0;
+        observer = new ResizeObserver(() => {
+          const width = container.clientWidth;
+          if (!active || !width || width === lastWidth) return;
+          lastWidth = width;
+          container.replaceChildren();
+          google.renderButton(container, {
+            theme: "filled_black",
+            size: "large",
+            shape: "pill",
+            text: "continue_with",
+            locale: "en",
+            width,
+          });
         });
+        observer.observe(container);
       })
       .catch(() => {
         if (active)
@@ -359,11 +370,12 @@ function GoogleButton({
       });
     return () => {
       active = false;
+      observer?.disconnect();
     };
   }, [clientId]);
   return (
     <div className="google-login">
-      <div hidden={!!link} ref={target} />
+      <div className="google-button" hidden={!!link} ref={target} />
       {link && (
         <form
           onSubmit={(event) => {
