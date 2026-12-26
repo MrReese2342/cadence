@@ -172,6 +172,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
                       .fill("mobile@example.test");
                     await page.locator("#password").fill(password);
                     await button("Create account").click();
+                    await button("Skip and use defaults").click();
                     await page.getByTitle("Log Steps").click();
                     await page.getByPlaceholder("Amount to add").fill("7654");
                     await button("Save entry").click();
@@ -206,7 +207,12 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
                     ).toContainText("7,654");
                   }
                 } finally {
-                  await new Promise((r) => local.close(r));
+                  // The browser stays open across restarts and can hold a
+                  // speculative connection without ever sending a request.
+                  await new Promise((resolve) => {
+                    local.close(resolve);
+                    local.closeAllConnections();
+                  });
                 }
               }
             } finally {
@@ -323,7 +329,10 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
               await page
                 .getByText("Continue with Google")
                 .click({ timeout: 5000 });
-              await expect(page.locator("article")).toHaveCount(6);
+              await page
+                .getByRole("button", { name: "Skip and use defaults" })
+                .click({ timeout: 5000 });
+              await expect(page.locator("article")).toHaveCount(9);
               await page
                 .getByRole("button", { name: "Account", exact: true })
                 .click();

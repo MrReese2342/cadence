@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next";
+import { tr, locale, LanguagePicker } from "./i18n";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { ArrowRight, Eye, EyeOff, KeyRound, LogOut } from "lucide-react";
 import "./auth.css";
 import logo from "./cadence.svg";
 
 type User = {
+  firstVisit?: boolean;
   hasPassword: boolean;
   email: string;
   ref: string;
@@ -70,7 +73,7 @@ export function AccountControls({ account }: { account: Account }) {
         }}
       >
         <LogOut size={16} />
-        Sign out
+        {tr("Sign out")}
       </button>
       {account.hasPassword && (
         <button
@@ -81,7 +84,7 @@ export function AccountControls({ account }: { account: Account }) {
           }}
         >
           <KeyRound size={16} />
-          {editing ? "Cancel" : "Change password"}
+          {editing ? tr("Cancel") : tr("Change password")}
         </button>
       )}
       {editing && (
@@ -106,7 +109,7 @@ export function AccountControls({ account }: { account: Account }) {
           }}
         >
           <label>
-            Current password
+            {tr("Current password")}
             <input
               type="password"
               name="currentPassword"
@@ -116,22 +119,22 @@ export function AccountControls({ account }: { account: Account }) {
             />
           </label>
           <label>
-            New password
+            {tr("New password")}
             <input
               type="password"
               name="password"
               required
               autoComplete="new-password"
-              placeholder="At least 15 characters"
+              placeholder={tr("At least 15 characters")}
               minLength={15}
               maxLength={256}
             />
           </label>
-          <p>Changing your password signs out other devices.</p>
-          <button disabled={busy}>Save password</button>
+          <p>{tr("Changing your password signs out other devices.")}</p>
+          <button disabled={busy}>{tr("Save password")}</button>
         </form>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
     </div>
   );
 }
@@ -142,6 +145,7 @@ export function AuthGate({
 }: {
   children: (account: Account) => ReactNode;
 }) {
+  useTranslation();
   const [session, setSession] = useState<Result | null>();
   const [googleId, setGoogleId] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -201,7 +205,9 @@ export function AuthGate({
         <img src={logo} alt="" width="42" />
         {offline ? (
           <>
-            <p role="alert">Could not reach Cadence. Check your connection.</p>
+            <p role="alert">
+              {tr("Could not reach Cadence. Check your connection.")}
+            </p>
             <button
               className="primary"
               onClick={() => {
@@ -209,11 +215,11 @@ export function AuthGate({
                 retry(attempt + 1);
               }}
             >
-              Try again
+              {tr("Try again")}
             </button>
           </>
         ) : (
-          <p role="status">Opening Cadence…</p>
+          <p role="status">{tr("Opening Cadence…")}</p>
         )}
       </main>
     );
@@ -237,9 +243,9 @@ export function AuthGate({
           Cadence
         </strong>
         <div className="auth-headline">
-          Find your
+          {tr("Find your")}
           <br />
-          <em>rhythm.</em>
+          <em>{tr("rhythm.")}</em>
         </div>
         <svg
           viewBox="0 0 760 470"
@@ -275,6 +281,7 @@ export function AuthGate({
         </svg>
       </div>
       <div className="auth-panel">
+        <LanguagePicker />
         <SignIn googleId={googleId} onSuccess={change} notice={notice} />
       </div>
     </main>
@@ -312,6 +319,8 @@ function GoogleButton({
   clientId: string;
   onSuccess: (r: Result) => void;
 }) {
+  const lang = locale();
+  const [widget, setWidget] = useState<GoogleApi>();
   const target = useRef<HTMLDivElement>(null);
   const [link, setLink] = useState<{ credential: string; email: string }>();
   const [error, setError] = useState("");
@@ -320,7 +329,11 @@ function GoogleButton({
     setPending(true);
     setError("");
     try {
-      const data = await auth("google", { credential, password });
+      const data = await auth("google", {
+        credential,
+        password,
+        personalize: true,
+      });
       if (data.linkEmail) setLink({ credential, email: data.linkEmail });
       else onSuccess(data);
     } catch (e) {
@@ -335,7 +348,6 @@ function GoogleButton({
   }
   useEffect(() => {
     let active = true;
-    let observer: ResizeObserver | undefined;
     Promise.all([loadGoogle(), auth("google/challenge", {})])
       .then(([google, { nonce }]) => {
         if (!active || !target.current) return;
@@ -346,23 +358,7 @@ function GoogleButton({
             if (active) void submit(credential);
           },
         });
-        const container = target.current;
-        let lastWidth = 0;
-        observer = new ResizeObserver(() => {
-          const width = container.clientWidth;
-          if (!active || !width || width === lastWidth) return;
-          lastWidth = width;
-          container.replaceChildren();
-          google.renderButton(container, {
-            theme: "filled_black",
-            size: "large",
-            shape: "pill",
-            text: "continue_with",
-            locale: "en",
-            width,
-          });
-        });
-        observer.observe(container);
+        setWidget(google);
       })
       .catch(() => {
         if (active)
@@ -370,9 +366,30 @@ function GoogleButton({
       });
     return () => {
       active = false;
-      observer?.disconnect();
     };
   }, [clientId]);
+  // Redrawing in a new language must not replace the authentication challenge.
+  useEffect(() => {
+    const container = target.current;
+    if (!widget || !container) return;
+    let lastWidth = 0;
+    const observer = new ResizeObserver(() => {
+      const width = container.clientWidth;
+      if (!width || width === lastWidth) return;
+      lastWidth = width;
+      container.replaceChildren();
+      widget.renderButton(container, {
+        theme: "filled_black",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        locale: lang,
+        width,
+      });
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [widget, lang]);
   return (
     <div className="google-login">
       <div className="google-button" hidden={!!link} ref={target} />
@@ -388,11 +405,13 @@ function GoogleButton({
           }}
         >
           <p>
-            Confirm your Cadence password to link Google to {link.email} and
-            keep your trackers.
+            {tr(
+              "Confirm your Cadence password to link Google to {{email}} and keep your trackers.",
+              { email: link.email },
+            )}
           </p>
           <label>
-            Cadence password
+            {tr("Cadence password")}
             <input
               required
               name="current"
@@ -401,7 +420,7 @@ function GoogleButton({
             />
           </label>
           <button className="primary" disabled={pending}>
-            Link Google account
+            {tr("Link Google account")}
           </button>
           <button
             type="button"
@@ -411,12 +430,12 @@ function GoogleButton({
               setError("");
             }}
           >
-            Cancel
+            {tr("Cancel")}
           </button>
         </form>
       )}
-      {error && <p role="alert">{error}</p>}
-      <div className="auth-divider">or</div>
+      {error && <p role="alert">{tr(error)}</p>}
+      <div className="auth-divider">{tr("or")}</div>
     </div>
   );
 }
@@ -444,16 +463,17 @@ function SignIn({
   }
   return (
     <div className="auth-box">
-      <h1>{login ? "Welcome back" : "Create an account"}</h1>
+      <h1>{login ? tr("Welcome back") : tr("Create an account")}</h1>
       <p>
         {login
-          ? "Sign in to your Cadence account."
-          : "Start with six trackers and make them your own."}
+          ? tr("Sign in to your Cadence account.")
+          : tr("Pick your interests and create your first trackers.")}
       </p>
       {temporary && (
         <p className="auth-demo">
-          Temporary demo · Use test details. Accounts clear when the server
-          stops.
+          {tr(
+            "Temporary demo. Use test details. Accounts clear when the server stops.",
+          )}
         </p>
       )}
       {googleId && <GoogleButton clientId={googleId} onSuccess={onSuccess} />}
@@ -467,7 +487,12 @@ function SignIn({
           setError("");
           setBusy(true);
           try {
-            onSuccess(await auth(action, fields));
+            onSuccess(
+              await auth(
+                action,
+                register ? { ...fields, personalize: true } : fields,
+              ),
+            );
           } catch (reason) {
             setError(
               reason instanceof AuthError
@@ -479,14 +504,14 @@ function SignIn({
         }}
       >
         <label>
-          Email address
+          {tr("Email address")}
           <input
             required
             name="email"
             autoComplete="email"
             type="email"
             maxLength={254}
-            placeholder="you@example.com"
+            placeholder={tr("you@example.com")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -495,7 +520,7 @@ function SignIn({
         <div>
           <div className="row">
             <label htmlFor="password">
-              {login ? "Password" : "New password"}
+              {login ? tr("Password") : tr("New password")}
             </label>
           </div>
           <div className="secret-input">
@@ -508,12 +533,12 @@ function SignIn({
               autoComplete={login ? "current-password" : "new-password"}
               type={visible ? "text" : "password"}
               placeholder={
-                login ? "Enter your password" : "At least 15 characters"
+                login ? tr("Enter your password") : tr("At least 15 characters")
               }
             />
             <button
               type="button"
-              aria-label={visible ? "Hide password" : "Show password"}
+              aria-label={visible ? tr("Hide password") : tr("Show password")}
               onClick={() => show(!visible)}
             >
               {visible ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -521,28 +546,38 @@ function SignIn({
           </div>
           {!login && (
             <small>
-              Use 15 or more characters. A few unrelated words work well.
+              {tr(
+                "Use 15 or more characters. A few unrelated words work well.",
+              )}
             </small>
           )}
         </div>
         {error ? (
-          <p role="alert">{error}</p>
+          <p role="alert">{tr(error)}</p>
         ) : (
-          notice && login && <p role="status">{notice}</p>
+          notice && login && <p role="status">{tr(notice)}</p>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "Please wait…" : login ? "Sign in" : "Create account"}{" "}
+          {busy
+            ? tr("Please wait…")
+            : login
+              ? tr("Sign in")
+              : tr("Create account")}{" "}
           <ArrowRight size={18} />
         </button>
       </form>
       <div className="auth-switch">
-        {login ? "New to Cadence?" : register ? "Already have an account?" : ""}
+        {login
+          ? tr("New to Cadence?")
+          : register
+            ? tr("Already have an account?")
+            : ""}
         <button
           className="auth-link"
           disabled={busy}
           onClick={() => switchTo(login ? "register" : "login")}
         >
-          {login ? "Create account" : "Back to sign in"}
+          {login ? tr("Create account") : tr("Back to sign in")}
         </button>
       </div>
     </div>

@@ -72,6 +72,18 @@ export function trackingApi(ref: string) {
   }
 
   return {
+    async starters(choices: Tracker[]) {
+      await request("starters", {
+        method: "POST",
+        body: choices.map(({ id, goal, unit, weekly }) => ({
+          template: id,
+          goal,
+          unit,
+          weekly,
+        })),
+      });
+      return this.load(AbortSignal.timeout(12000));
+    },
     async load(signal: AbortSignal): Promise<Data> {
       const [trackers, entries] = await Promise.all([
         request("trackers", { signal }).then((res) => res.json()),

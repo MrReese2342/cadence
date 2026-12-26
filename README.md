@@ -15,6 +15,10 @@ Follow [a click from React to PostgreSQL](PHASE-3.3.md) in Chrome DevTools. Brow
 
 ## First session
 
+New accounts can select interests, choose a goal style and review trackers before saving. Skipping adds nine defaults. Soft feedback sounds are enabled by default after interaction. Mute them during setup or in Settings. Overview groups daily and weekly trackers separately. Each target has a liquid progress bar. Trackers without a target are excluded from the goal counts. From Settings, **Personalize dashboard** suggests additional activities and **Show walkthrough** opens the guide. The language selector on the sign-in screen and in Settings remembers English or French in this browser.
+
+To try the first-run experience without affecting real accounts, use `npm run dev:full` and register with test details at [the temporary dashboard](http://127.0.0.1:5174). Stopping the server clears this database.
+
 In the browser workspace, choose Demo · Start tracking to switch to personal records. The six default trackers have editable example goals. Use the three dots to change or remove them. Select New tracker for presets or your own unit. Press + on a card to add an amount. For cumulative step counters, enter the difference or edit the existing total in History. Each entry adds to the total.
 
 Select a card title for Insights. Cards show 14 days or weeks ending at the selected date. Weeks begin Monday. Missing periods display zero. Reload after midnight to reset the date.

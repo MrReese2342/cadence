@@ -44,10 +44,36 @@
   color: #87efcc;
 }
 .auth-panel {
+  position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
-  padding: 32px;
+  padding: 80px 32px 48px;
+}
+.language-picker,
+.settings .language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline-start: 12px;
+  background: #ffffff06;
+  border: 1px solid #ffffff17;
+  border-radius: 20px;
+  color: #d3dae0;
+  font-size: 13px;
+  width: fit-content;
+}
+.language-picker select {
+  padding: 9px 5px;
+  background: transparent;
+}
+.language-picker option {
+  background: #17181d;
+}
+.auth-panel > .language-picker {
+  position: absolute;
+  top: 12px;
+  right: 12px;
 }
 .auth-box {
   width: min(386px, 100%);
@@ -123,6 +149,7 @@
   margin: 8px 0 0;
 }
 .auth-switch {
+  flex-wrap: wrap;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -214,6 +241,10 @@
   }
   .auth-panel {
     padding: 40px 24px;
+  }
+  .auth-panel > .language-picker {
+    top: -66px;
+    right: 20px;
   }
   .auth-box input {
     font-size: 16px;

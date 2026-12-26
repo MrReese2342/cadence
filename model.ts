@@ -31,6 +31,22 @@ export const templates: Tracker[] = [
   ["Protein", "g", 120, false, false],
   ["TV shows", "episodes", 5, true, true],
   ["Magnesium", "mg", 0, false, true],
+  ["Coding", "minutes", 30, false, true],
+  ["Gaming", "sessions", 0, true, true],
+  ["Drawing", "minutes", 15, false, false],
+  ["Meditation", "minutes", 5, false, false],
+  ["Study", "minutes", 30, false, true],
+  ["Music practice", "minutes", 20, false, false],
+  ["Sleep", "hours", 0, false, true],
+  ["Savings", "EUR", 0, true, true],
+  ["Time outside", "minutes", 20, false, false],
+  ["Plant care", "sessions", 2, true, true],
+  ["Deep work", "minutes", 45, false, true],
+  ["Exercise", "sessions", 3, true, false],
+  ["Home cooking", "meals", 5, true, true],
+  ["Journaling", "minutes", 5, false, false],
+  ["Tidying up", "minutes", 10, false, true],
+  ["Time with loved ones", "hours", 0, true, false],
 ].map(([name, unit, goal, weekly, bar], icon) => ({
   name: String(name),
   unit: String(unit),
@@ -38,9 +54,13 @@ export const templates: Tracker[] = [
   weekly: !!weekly,
   bar: !!bar,
   id: String(icon),
-  icon,
+  icon: Math.min(icon, 7),
   color: colors[icon % 6],
 }));
+// Template positions are persisted as IDs. Curate the first experience separately.
+export const starterTrackers = [0, 1, 18, 3, 13, 19, 10, 15, 22].map(
+  (id) => templates[id],
+);
 export const key = (d: Date) =>
   [
     d.getFullYear(),
@@ -54,10 +74,8 @@ export function shift(s: string, n: number) {
   return key(d);
 }
 export const monday = (s: string) => shift(s, -((date(s).getDay() + 6) % 7));
-export const fmt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 4 });
 export function initial(demo: boolean): Data {
-  const trackers = templates.slice(0, 6),
+  const trackers = starterTrackers.slice(0, 6),
     entries: Entry[] = [];
   if (demo)
     trackers.forEach((t, i) => {
@@ -67,15 +85,17 @@ export function initial(demo: boolean): Data {
         const r = ((Math.sin(j * 37 + i * 53) * 10000) % 1) / 2 + 0.5;
         const value =
           j === 0
-            ? [7842, 24, 2, 1.8, 96, 3][i]
+            ? [7842, 24, 2, 1.8, 7.5, 3][i]
             : t.weekly
               ? day >= monday(today)
                 ? 0
                 : r < (i === 2 ? 0.44 : 0.68)
                   ? 1
                   : 0
-              : Math.round(t.goal * (0.18 + r * 1.05) * (i === 3 ? 10 : 1)) /
-                (i === 3 ? 10 : 1);
+              : t.name === "Sleep"
+                ? Math.round((6 + r * 3) * 10) / 10
+                : Math.round(t.goal * (0.18 + r * 1.05) * (i === 3 ? 10 : 1)) /
+                  (i === 3 ? 10 : 1);
         if (value)
           entries.push({
             id: t.id + "-" + day,

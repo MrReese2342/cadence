@@ -1,3 +1,4 @@
+import { fmt, tr } from "./i18n";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,7 +11,7 @@ import {
   CartesianGrid,
   ReferenceLine,
 } from "recharts";
-import { fmt, series, type Entry, type Tracker } from "./model";
+import { series, type Entry, type Tracker } from "./model";
 
 export default function Graph({
   short,
@@ -29,6 +30,24 @@ export default function Graph({
 }) {
   const points = series(t, entries, end, count),
     id = (large ? "big" : "small") + t.id;
+  if (!large && !points.some((p) => p.value)) {
+    return (
+      <div className="empty-trend">
+        <span>
+          {tr(
+            t.weekly
+              ? "No entries in the last 14 weeks"
+              : "No entries in the last 14 days",
+          )}
+        </span>
+        <div aria-hidden="true">
+          {points.map((p) => (
+            <span key={p.day} />
+          ))}
+        </div>
+      </div>
+    );
+  }
   const Chart = t.bar ? BarChart : AreaChart;
   return (
     <div style={{ height: large ? 260 : 70, minWidth: 0 }}>
@@ -59,6 +78,7 @@ export default function Graph({
           <YAxis
             hide={!large}
             width={48}
+            tickFormatter={fmt}
             axisLine={false}
             tickLine={false}
             domain={[0, large ? "auto" : (n: number) => Math.max(1, n)]}
@@ -81,7 +101,9 @@ export default function Graph({
                 borderRadius: 12,
               }}
               labelFormatter={(v) =>
-                (t.weekly ? "Week of " : "") + short(String(v))
+                t.weekly
+                  ? tr("Week of {{date}}", { date: short(String(v)) })
+                  : short(String(v))
               }
               formatter={(v) => [fmt(Number(v)), t.unit]}
             />

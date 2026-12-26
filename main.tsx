@@ -1,4 +1,15 @@
+import { useTranslation } from "react-i18next";
+import { tr, fmt, locale, displayTracker, LanguagePicker } from "./i18n";
 import { Insights } from "./Insights";
+import {
+  GoalHeading,
+  Liquid,
+  iconArt,
+  iconSource,
+  trackerArt,
+} from "./Overview";
+import { feedback, SoundToggle } from "./Feedback";
+import { Welcome, Guide, tips } from "./Welcome";
 import {
   connected as usesAccounts,
   useWorkspace,
@@ -16,14 +27,6 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Footprints,
-  BookOpen,
-  PersonStanding,
-  Droplets,
-  Beef,
-  TvMinimal,
-  Pill,
-  Activity,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -43,6 +46,7 @@ import {
   UserRound,
 } from "lucide-react";
 import {
+  starterTrackers,
   templates,
   colors,
   key,
@@ -50,26 +54,15 @@ import {
   shift,
   series,
   valid,
-  fmt,
   type Tracker,
   type Entry,
 } from "./model";
 import "@fontsource-variable/manrope";
 import "./style.css";
-const icons = [
-  Footprints,
-  BookOpen,
-  PersonStanding,
-  Droplets,
-  Beef,
-  TvMinimal,
-  Pill,
-  Activity,
-];
 const pages = ["Dashboard", "Insights", "History"];
 const today = () => key(new Date());
 const short = (day: string) =>
-  date(day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  date(day).toLocaleDateString(locale(), { month: "short", day: "numeric" });
 const tint = (t: Tracker) => ({ "--accent": t.color }) as CSSProperties;
 // Load the charting library only when the dashboard actually renders a graph.
 const Chart = lazy(() => import("./Graph"));
@@ -79,7 +72,7 @@ function Graph(props: Omit<ComponentProps<typeof Chart>, "short">) {
       fallback={
         <div
           style={{ height: props.large ? 260 : 70 }}
-          aria-label="Loading chart"
+          aria-label={tr("Loading chart")}
         />
       }
     >
@@ -88,7 +81,10 @@ function Graph(props: Omit<ComponentProps<typeof Chart>, "short">) {
   );
 }
 function App({ account }: { account?: Account }) {
+  useTranslation();
   const workspace = useWorkspace(account?.ref);
+  const [setup, setSetup] = useState(!!account?.firstVisit);
+  const [tip, setTip] = useState<number | null>(null);
   const { data, connected, temporary, demo, storage, error, saving } =
     workspace;
   const [day, D] = useState(today),
@@ -111,26 +107,88 @@ function App({ account }: { account?: Account }) {
         <h1>Cadence</h1>
         {error ? (
           <>
-            <p role="alert">{error}</p>
+            <p role="alert">{tr(error)}</p>
             <button className="primary" onClick={workspace.retry}>
-              <RefreshCw size={17} /> Try again
+              <RefreshCw size={17} />
+              {tr("Try again")}
             </button>
             {account && <AccountControls account={account} />}
           </>
         ) : (
-          <p role="status">Loading trackers and entries…</p>
+          <p role="status">{tr("Loading trackers and entries…")}</p>
         )}
       </main>
     );
   }
-  const { trackers, entries } = data;
+  const { entries } = data;
+  const trackers = data.trackers.map(displayTracker);
+  const presets = templates.map(displayTracker);
+  const suggestions = [
+    ...starterTrackers,
+    ...[20, 21, 11, 14, 9, 12].map((id) => templates[id]),
+  ]
+    .map(displayTracker)
+    .filter(
+      (p) =>
+        !trackers.some(
+          (t) => t.id === p.id || t.name.toLowerCase() === p.name.toLowerCase(),
+        ),
+    )
+    .slice(0, 8);
+  const moreIdeas = presets.filter(
+    (t) => !suggestions.some((starter) => starter.id === t.id),
+  );
   const active = trackers.find((t) => t.id === selected) || trackers[0];
+  const cards =
+    page === 0
+      ? trackers.map((tracker) => ({
+          tracker,
+          value: series(tracker, entries, day, 1)[0].value,
+        }))
+      : [];
+  const currentTip = active ? tip : tips.length - 1;
+  function showTip(n: number) {
+    feedback("next");
+    if (!tips[n]) {
+      setTip(null);
+      return;
+    }
+    P(tips[n][4]);
+    setTip(n);
+  }
+  if (setup)
+    return (
+      <Welcome
+        existing={data.trackers}
+        busy={saving}
+        error={error}
+        exit={() => {
+          workspace.clearError();
+          setSetup(false);
+        }}
+        apply={async (choices, tour) => {
+          if (await workspace.save({ type: "starters", trackers: choices })) {
+            setSetup(false);
+            P(0);
+            S(choices[0].id);
+            setTip(tour ? 0 : null);
+          }
+        }}
+      />
+    );
   function closeDialog() {
     workspace.clearError();
     M("");
   }
   async function save(change: Change) {
-    if (await workspace.save(change)) closeDialog();
+    if (await workspace.save(change)) {
+      feedback("saved");
+      if (tip === 0 && change.type === "saveEntry") {
+        S(change.entry.tracker);
+        setTip(1);
+      }
+      closeDialog();
+    }
   }
   function edit(t: Tracker) {
     T(t);
@@ -149,8 +207,19 @@ function App({ account }: { account?: Account }) {
     icon: 7,
     id: "",
   };
+  function presetChoices(items: Tracker[]) {
+    return (
+      <div className="choices">
+        {items.map((t) => (
+          <button type="button" key={t.id} onClick={() => suggest(t.name)}>
+            {t.name}
+          </button>
+        ))}
+      </div>
+    );
+  }
   function suggest(name: string) {
-    const match = templates.find(
+    const match = presets.find(
       (t) => t.name.toLowerCase() === name.trim().toLowerCase(),
     );
     T(match ? { ...match, id: "", name } : { ...draft, name });
@@ -158,7 +227,7 @@ function App({ account }: { account?: Account }) {
   const mode = connected ? (
     <button className="mode connected" onClick={() => M("Settings")}>
       {temporary ? <Database size={15} /> : <UserRound size={15} />}
-      {temporary ? "Temporary API" : "Account"}
+      {temporary ? tr("Temporary API") : tr("Account")}
     </button>
   ) : (
     <button
@@ -168,16 +237,16 @@ function App({ account }: { account?: Account }) {
         location.reload();
       }}
     >
-      {demo ? "Demo · Start tracking" : "View demo"}
+      {demo ? tr("Start tracking") : tr("View demo")}
     </button>
   );
   const chart = active && (
     <section style={tint(active)}>
       <div className="row wrap">
-        <h2>Activity trends</h2>
+        <h2>{tr("Activity trends")}</h2>
         <div className="actions">
           <select
-            aria-label="Trend tracker"
+            aria-label={tr("Trend tracker")}
             value={active.id}
             onChange={(e) => S(e.target.value)}
           >
@@ -188,22 +257,27 @@ function App({ account }: { account?: Account }) {
             ))}
           </select>
           <select
-            aria-label="Range"
+            data-range=""
+            aria-label={tr("Range")}
             value={range}
             onChange={(e) => R(+e.target.value)}
           >
             {[7, 14, 30, 90].map((n) => (
               <option key={n} value={n}>
-                {n} {active.weekly ? "weeks" : "days"}
+                {n} {active.weekly ? tr("weeks") : tr("days")}
               </option>
             ))}
           </select>
         </div>
       </div>
       <p>
-        {active.unit}{" "}
-        {active.goal > 0 && " · Dashed line shows goal of " + fmt(active.goal)}{" "}
-        {active.weekly && " · Weeks start Monday"}
+        {tr("Measured in {{unit}}", { unit: active.unit })}
+        {active.goal > 0 &&
+          ". " +
+            tr("Dashed line shows goal of {{goal}}", {
+              goal: fmt(active.goal),
+            })}
+        {active.weekly && ". " + tr("Weeks start Monday")}
       </p>
       {page === 1 ? (
         <Insights
@@ -245,38 +319,54 @@ function App({ account }: { account?: Account }) {
                 <button
                   key={i}
                   className={page === i ? "on" : ""}
-                  onClick={() => P(i)}
+                  onClick={() => {
+                    P(i);
+                    feedback("pick");
+                    if (tip !== null && i !== page)
+                      setTip(active ? [0, 2, 4][i] : null);
+                  }}
                 >
                   <Icon size={17} />
-                  {name}
+                  {tr(name)}
                 </button>
               );
             })}
           </nav>
           <div className="actions">
             {mode}
-            <button title="Settings" onClick={() => M("Settings")}>
+            <button title={tr("Settings")} onClick={() => M("Settings")}>
               <Settings2 size={20} />
             </button>
           </div>
         </div>
       </header>
-      <main className="shell">
+      <main className="shell" data-guide={tip}>
+        {tip !== null && currentTip !== null && !modal && (
+          <Guide
+            step={currentTip}
+            back={() => showTip(currentTip - 1)}
+            advance={() => showTip(currentTip + 1)}
+            close={() => setTip(null)}
+          />
+        )}
         <div className="row wrap top">
-          <h1>{["Overview", "Insights", "History"][page]}</h1>
+          <h1>{tr(["Overview", "Insights", "History"][page])}</h1>
           <div className="actions">
             <div className="switch">
-              <button title="Previous day" onClick={() => D(shift(day, -1))}>
+              <button
+                title={tr("Previous day")}
+                onClick={() => D(shift(day, -1))}
+              >
                 <ChevronLeft />
               </button>
               <label>
                 <CalendarDays size={17} />
-                {day === today() ? "Today, " : ""}
+                {day === today() ? tr("Today") + ", " : ""}
                 {short(day)}
                 {day.slice(0, 4) !== today().slice(0, 4) &&
                   ", " + day.slice(0, 4)}
                 <input
-                  aria-label="Dashboard date"
+                  aria-label={tr("Dashboard date")}
                   type="date"
                   value={day}
                   max={today()}
@@ -287,7 +377,7 @@ function App({ account }: { account?: Account }) {
                 />
               </label>
               <button
-                title="Next day"
+                title={tr("Next day")}
                 disabled={day >= today()}
                 onClick={() => D(shift(day, 1))}
               >
@@ -298,77 +388,124 @@ function App({ account }: { account?: Account }) {
               className="primary"
               onClick={() => {
                 T(blank);
+                setTip(null);
                 M("New tracker");
               }}
             >
               <Plus size={19} />
-              New tracker
+              {tr("New tracker")}
             </button>
           </div>
         </div>
-        {!page && (
-          <div className="grid">
-            {trackers.map((t) => {
-              const Icon = icons[t.icon],
-                value = series(t, entries, day, 1)[0].value;
-              return (
-                <article key={t.id} style={tint(t)}>
-                  <div className="row">
-                    <button
-                      className="name"
-                      onClick={() => {
-                        S(t.id);
-                        P(1);
-                      }}
-                    >
-                      <i>
-                        <Icon size={22} />
-                      </i>
-                      {t.name}
-                    </button>
-                    <button
-                      className="edit"
-                      title={"Edit " + t.name}
-                      onClick={() => edit(t)}
-                    >
-                      •••
-                    </button>
-                  </div>
-                  <div className="value">
-                    {fmt(value)}{" "}
-                    <span>
-                      {t.goal > 0 && "/ " + fmt(t.goal)} {t.unit}
-                    </span>
-                  </div>
-                  <Graph t={t} entries={entries} end={day} count={14} />
-                  <div className="row bottom">
-                    <span>
-                      {t.goal > 0 && (
-                        <b>{Math.round((value / t.goal) * 100)}% </b>
-                      )}
-                      {t.weekly ? "Weekly" : "Daily"}{" "}
-                      {t.goal ? "goal" : "total"}
-                    </span>
-                    <button
-                      className="add"
-                      title={"Log " + t.name}
-                      onClick={() => log(t)}
-                    >
-                      <Plus size={20} />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+        {!page &&
+          [false, true].map((weekly) => {
+            const group = cards.filter(
+              ({ tracker }) => tracker.weekly === weekly,
+            );
+            if (!group.length) return null;
+            const period = weekly ? "weekly" : "daily";
+            return (
+              <div
+                key={period}
+                className="goal-group"
+                role="region"
+                aria-labelledby={period}
+              >
+                <GoalHeading cards={group} weekly={weekly} />
+                <div className="grid">
+                  {group.map(({ tracker: t, value }, index) => {
+                    return (
+                      <article
+                        data-current={active?.id === t.id}
+                        key={t.id}
+                        style={{
+                          ...tint(t),
+                          animationDelay: Math.min(index, 8) * 40 + "ms",
+                        }}
+                      >
+                        <div className="row">
+                          <button
+                            className="name"
+                            onClick={() => {
+                              S(t.id);
+                              if (tip !== null) setTip(2);
+                              P(1);
+                            }}
+                          >
+                            <img
+                              alt=""
+                              className="tracker-art"
+                              src={iconSource(trackerArt(t))}
+                            />
+                            {t.name}
+                          </button>
+                          <button
+                            className="edit"
+                            title={tr("Edit {{name}}", { name: t.name })}
+                            onClick={() => edit(t)}
+                          >
+                            •••
+                          </button>
+                        </div>
+                        <div className="value" key={value}>
+                          {fmt(value)}{" "}
+                          <span>
+                            {t.goal > 0 && "/ " + fmt(t.goal)} {t.unit}
+                          </span>
+                        </div>
+                        <Graph t={t} entries={entries} end={day} count={14} />
+                        <div className="row bottom">
+                          <div className="goal-progress">
+                            <span className="progress-caption">
+                              {t.goal > 0 && (
+                                <b>{Math.floor((value / t.goal) * 100)}% </b>
+                              )}
+                              {tr(
+                                t.weekly
+                                  ? t.goal
+                                    ? "Weekly goal"
+                                    : "Weekly total"
+                                  : t.goal
+                                    ? "Daily goal"
+                                    : "Daily total",
+                              )}
+                            </span>
+                            {t.goal > 0 && <Liquid value={value} tracker={t} />}
+                          </div>
+                          <button
+                            className="add"
+                            title={tr("Log {{name}}", { name: t.name })}
+                            onClick={() => {
+                              feedback("pick");
+                              log(t);
+                            }}
+                          >
+                            <Plus size={20} />
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        {!active && (
+          <>
+            <p>{tr("Create a tracker to get started.")}</p>
+            <button className="primary" onClick={() => setSetup(true)}>
+              {tr("Personalize dashboard")}
+            </button>
+          </>
         )}
-        {!active && <p>Create a tracker to get started.</p>}
         {page !== 2 ? (
           chart
         ) : (
           <section>
-            <h2>Entries through {short(day)}</h2>
-            {!entries.some((e) => e.date <= day) && <p>No entries yet.</p>}
+            <h2>{tr("Entries through {{date}}", { date: short(day) })}</h2>
+            {!entries.some((e) => e.date <= day) && (
+              <p>{tr("No entries yet.")}</p>
+            )}
             {entries
               .filter((e) => e.date <= day)
               .sort((a, b) => b.date.localeCompare(a.date))
@@ -377,7 +514,10 @@ function App({ account }: { account?: Account }) {
                 return (
                   <div className="row line" key={e.id} style={tint(t)}>
                     <span>
-                      {e.date} · {t.name}
+                      {t.name}{" "}
+                      <time dateTime={e.date}>
+                        {date(e.date).toLocaleDateString(locale())}
+                      </time>
                     </span>
                     <button onClick={() => log(t, e)}>
                       <b>
@@ -400,17 +540,17 @@ function App({ account }: { account?: Account }) {
         }}
       >
         <div className="row">
-          <h2 id="modal-title">{modal}</h2>
-          <button title="Close" disabled={saving} onClick={closeDialog}>
+          <h2 id="modal-title">{modal && tr(modal)}</h2>
+          <button title={tr("Close")} disabled={saving} onClick={closeDialog}>
             <X />
           </button>
         </div>
-        {demo && <p>Demo data · Changes stay in the demo.</p>}
+        {demo && <p>{tr("Demo data. Changes stay in the demo.")}</p>}
         {temporary && modal !== "Settings" && (
-          <p>Temporary data · Cleared when the server stops.</p>
+          <p>{tr("Temporary data. Cleared when the server stops.")}</p>
         )}
-        {error && <p role="alert">{error}</p>}
-        {saving && <p role="status">Saving changes…</p>}
+        {error && <p role="alert">{tr(error)}</p>}
+        {saving && <p role="status">{tr("Saving changes…")}</p>}
 
         {modal.endsWith("tracker") && (
           <form
@@ -418,29 +558,43 @@ function App({ account }: { account?: Account }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!draft.name.trim() || !draft.unit.trim())
-                return alert("Enter a name and unit.");
-              save({ type: "saveTracker", tracker: draft });
+                return alert(tr("Enter a name and unit."));
+              const original = data.trackers.find((row) => row.id === draft.id);
+              const display = original && displayTracker(original);
+              // Preserve stored labels when only the goal or appearance changed.
+              const tracker =
+                original && display
+                  ? {
+                      ...draft,
+                      name:
+                        draft.name === display.name
+                          ? original.name
+                          : draft.name,
+                      unit:
+                        draft.unit === display.unit &&
+                        draft.name === display.name
+                          ? original.unit
+                          : draft.unit,
+                    }
+                  : draft;
+              save({ type: "saveTracker", tracker });
             }}
           >
             {!draft.id && (
-              <div className="choices">
-                {templates.map((t) => (
-                  <button
-                    type="button"
-                    key={t.name}
-                    onClick={() => suggest(t.name)}
-                  >
-                    {t.name}
-                  </button>
-                ))}
+              <div>
+                {presetChoices(suggestions)}
+                <details className="more-ideas">
+                  <summary>{tr("More ideas")}</summary>
+                  {presetChoices(moreIdeas)}
+                </details>
               </div>
             )}
             <label>
-              Name
+              {tr("Name")}
               <input
                 required
                 maxLength={36}
-                placeholder="e.g. Magnesium"
+                placeholder={tr("e.g. Stretching")}
                 value={draft.name}
                 onChange={(e) =>
                   draft.id
@@ -451,17 +605,17 @@ function App({ account }: { account?: Account }) {
             </label>
             <div className="row">
               <label>
-                Unit
+                {tr("Unit")}
                 <input
                   required
                   maxLength={18}
-                  placeholder="mg"
+                  placeholder={tr("minutes")}
                   value={draft.unit}
                   onChange={(e) => T({ ...draft, unit: e.target.value })}
                 />
               </label>
               <label>
-                Goal (optional)
+                {tr("Goal (optional)")}
                 <input
                   type="number"
                   step="any"
@@ -473,36 +627,47 @@ function App({ account }: { account?: Account }) {
             </div>
             <div className="row">
               <label>
-                Sum entries
+                {tr("Sum entries")}
                 <select
                   value={+draft.weekly}
                   onChange={(e) => T({ ...draft, weekly: !!+e.target.value })}
                 >
-                  <option value="0">Daily</option>
-                  <option value="1">Weekly</option>
+                  <option value="0">{tr("Daily")}</option>
+                  <option value="1">{tr("Weekly")}</option>
                 </select>
               </label>
               <label>
-                Chart
+                {tr("Chart")}
                 <select
                   value={+draft.bar}
                   onChange={(e) => T({ ...draft, bar: !!+e.target.value })}
                 >
-                  <option value="0">Area</option>
-                  <option value="1">Bars</option>
+                  <option value="0">{tr("Area")}</option>
+                  <option value="1">{tr("Bars")}</option>
                 </select>
               </label>
             </div>
             <div className="choices">
-              {icons.map((Icon, i) => (
+              {iconArt.map((art, i) => (
                 <button
                   type="button"
-                  title={templates[i]?.name || "Activity"}
-                  style={{ color: i === draft.icon ? draft.color : "" }}
+                  title={i === 7 ? tr("Activity") : presets[i].name}
+                  aria-pressed={i === draft.icon}
+                  style={{
+                    outline:
+                      i === draft.icon ? "2px solid " + draft.color : undefined,
+                  }}
                   key={i}
                   onClick={() => T({ ...draft, icon: i })}
                 >
-                  <Icon size={18} />
+                  <img
+                    width="24"
+                    height="24"
+                    alt=""
+                    src={iconSource(
+                      i === 7 ? trackerArt({ ...draft, icon: 7 }) : art,
+                    )}
+                  />
                 </button>
               ))}
             </div>
@@ -525,18 +690,18 @@ function App({ account }: { account?: Account }) {
               ))}
             </div>
             <button className="primary" disabled={saving}>
-              {draft.id ? "Save changes" : "Create tracker"}
+              {draft.id ? tr("Save changes") : tr("Create tracker")}
             </button>
             {draft.id && (
               <button
                 type="button"
                 className="danger"
                 onClick={() =>
-                  confirm("Delete this tracker and all its entries?") &&
+                  confirm(tr("Delete this tracker and all its entries?")) &&
                   save({ type: "deleteTracker", id: draft.id })
                 }
               >
-                Delete tracker
+                {tr("Delete tracker")}
               </button>
             )}
           </form>
@@ -557,13 +722,13 @@ function App({ account }: { account?: Account }) {
                 type="number"
                 min=".0001"
                 step="any"
-                placeholder="Amount to add"
+                placeholder={tr("Amount to add")}
                 value={entry.value || ""}
                 onChange={(e) => E({ ...entry, value: +e.target.value })}
               />
             </label>
             <label>
-              Date
+              {tr("Date")}
               <input
                 required
                 type="date"
@@ -573,32 +738,56 @@ function App({ account }: { account?: Account }) {
               />
             </label>
             <button className="primary" disabled={saving}>
-              Save entry
+              {tr("Save entry")}
             </button>
             {entry.id && (
               <button
                 type="button"
                 className="danger"
                 onClick={() =>
-                  confirm("Delete entry?") &&
+                  confirm(tr("Delete entry?")) &&
                   save({ type: "deleteEntry", id: entry.id })
                 }
               >
-                Delete entry
+                {tr("Delete entry")}
               </button>
             )}
           </form>
         )}
         {modal === "Settings" && (
           <div className="settings">
+            <LanguagePicker />
+            <SoundToggle label />
+            <button
+              onClick={() => {
+                closeDialog();
+                setSetup(true);
+              }}
+            >
+              {tr("Personalize dashboard")}
+            </button>
+            <button
+              onClick={() => {
+                closeDialog();
+                P(0);
+                S(trackers[0]?.id ?? "0");
+                setTip(0);
+              }}
+            >
+              {tr("Show walkthrough")}
+            </button>
             {account && <AccountControls account={account} />}
             <p>
               {temporary
-                ? "This API demo uses a temporary PostgreSQL database. Reloading keeps your changes. Stopping the server clears them."
+                ? tr(
+                    "This API demo uses a temporary PostgreSQL database. Reloading keeps your changes. Stopping the server clears them.",
+                  )
                 : connected
-                  ? "Changes are saved to your Cadence account."
-                  : "Saved only in this browser on this device. Export regularly to keep a copy."}{" "}
-              Changing units does not convert past amounts.
+                  ? tr("Changes are saved to your Cadence account.")
+                  : tr(
+                      "Saved only in this browser on this device. Export regularly to keep a copy.",
+                    )}{" "}
+              {tr("Changing units does not convert past amounts.")}
             </p>
             {!connected && mode}
             <button
@@ -614,16 +803,17 @@ function App({ account }: { account?: Account }) {
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
               }}
             >
-              Export backup
+              {tr("Export backup")}
             </button>
             {connected ? (
               <p>
-                Backups can be restored in a browser workspace. Your browser
-                records stay separate.
+                {tr(
+                  "Backups can be restored in a browser workspace. Your browser records stay separate.",
+                )}
               </p>
             ) : (
               <label>
-                Restore backup
+                {tr("Restore backup")}
                 <input
                   type="file"
                   accept=".json"
@@ -635,14 +825,16 @@ function App({ account }: { account?: Account }) {
                       if (!valid(next)) throw Error();
                       if (
                         confirm(
-                          "Replace all current " +
-                            (demo ? "demo" : "personal") +
-                            " data with this backup?",
+                          tr(
+                            demo
+                              ? "Replace all current demo data with this backup?"
+                              : "Replace all current personal data with this backup?",
+                          ),
                         )
                       )
                         save({ type: "restore", data: next });
                     } catch {
-                      alert("Invalid backup");
+                      alert(tr("Invalid backup"));
                     }
                   }}
                 />

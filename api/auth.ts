@@ -5,15 +5,17 @@ import { parse } from "cookie";
 import { Router, type Request } from "express";
 import { DatabaseError, type Pool, type PoolClient } from "pg";
 import { z } from "zod";
-import { initial } from "../model.js";
+import { initial, templates } from "../model.js";
 import { withAccount } from "./database.js";
 import { trackingStore } from "./store.js";
+import { trackerBody } from "./validation.js";
 
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   password: z.string().min(1).max(256),
 });
 const signup = credentials.extend({
+  personalize: z.boolean().optional(),
   password: credentials.shape.password.refine(
     (s) => Array.from(s).length >= 15 && !!s.trim(),
     "Use at least 15 characters.",
@@ -52,11 +54,15 @@ async function allowed(pool: Pool, key: string, limit: number) {
   return rows[0].attempts <= limit;
 }
 
-async function seed(db: PoolClient, id: string) {
-  for (const t of initial(false).trackers) {
+async function seed(
+  db: PoolClient,
+  id: string,
+  trackers = initial(false).trackers,
+) {
+  for (const t of trackers) {
     await db.query(
       `INSERT INTO cadence.trackers (account_id,id,name,unit,goal,weekly,bar,color,icon)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (account_id,id) DO NOTHING`,
       [id, t.id, t.name, t.unit, t.goal, t.weekly, t.bar, t.color, t.icon],
     );
   }
@@ -121,6 +127,7 @@ export function browserAuth(pool: Pool, origin: string) {
     const { credential, password } = z
       .strictObject({
         credential: z.string().min(1).max(8192),
+        personalize: z.boolean().optional(),
         password: credentials.shape.password.optional(),
       })
       .parse(req.body);
@@ -158,11 +165,9 @@ export function browserAuth(pool: Pool, origin: string) {
     const link = account && account.google_subject !== sub;
     if (link) {
       if (account.google_subject || !account.password_hash)
-        return res
-          .status(409)
-          .json({
-            error: "Use the Google account previously linked to Cadence.",
-          });
+        return res.status(409).json({
+          error: "Use the Google account previously linked to Cadence.",
+        });
       if (!password) return res.json({ linkEmail: email });
       if (!(await allowed(pool, "/auth/login:" + email, 10)))
         return res.status(429).json({ error: "Try again in 10 minutes." });
@@ -178,7 +183,7 @@ export function browserAuth(pool: Pool, origin: string) {
             "INSERT INTO cadence.credentials (account_id,email,google_subject) VALUES ($1,$2,$3)",
             [id, email, sub],
           );
-          await seed(db, id);
+          if (!req.body.personalize) await seed(db, id);
         } else if (link) {
           const linked = await db.query(
             "UPDATE cadence.credentials SET google_subject=$1 WHERE account_id=$2 AND password_hash=$3 AND google_subject IS NULL",
@@ -199,6 +204,7 @@ export function browserAuth(pool: Pool, origin: string) {
           ref,
           expiresAt,
           hasPassword: !!account?.password_hash,
+          firstVisit: !account,
         },
       });
     } catch (error) {
@@ -237,7 +243,7 @@ export function browserAuth(pool: Pool, origin: string) {
             "INSERT INTO cadence.credentials (account_id,email,password_hash) VALUES ($1,$2,$3)",
             [id, email, encoded],
           );
-          await seed(db, id);
+          if (!req.body.personalize) await seed(db, id);
           return issue(db, id, previous);
         });
       } catch (error) {
@@ -288,9 +294,15 @@ export function browserAuth(pool: Pool, origin: string) {
       .catch(() => console.error("Could not clean up expired sign-in limits."));
     const { token, ref, expiresAt } = session;
     res.cookie(cookie(req), token, { ...flags, maxAge: lifetime });
-    res
-      .status(register ? 201 : 200)
-      .json({ user: { email, ref, expiresAt, hasPassword: true } });
+    res.status(register ? 201 : 200).json({
+      user: {
+        email,
+        ref,
+        expiresAt,
+        hasPassword: true,
+        firstVisit: register,
+      },
+    });
   });
 
   router.use(async (req, res, next) => {
@@ -325,6 +337,39 @@ export function browserAuth(pool: Pool, origin: string) {
     res.locals.store = trackingStore(pool, row.account_id);
     res.locals.identity = row;
     next();
+  });
+  // Keep the catalog name and appearance. Replays never overwrite an edited tracker.
+  router.post("/starters", async (req, res) => {
+    const choices = z
+      .array(
+        z.strictObject({
+          template: z
+            .string()
+            .refine((id) => templates.some((t) => t.id === id)),
+          goal: z.number().min(0).max(1e9),
+          unit: trackerBody.shape.unit.optional(),
+          weekly: trackerBody.shape.weekly.optional(),
+        }),
+      )
+      .min(1)
+      .max(templates.length)
+      .parse(req.body);
+    const selected = templates.flatMap((t) => {
+      const choice = choices.find((c) => c.template === t.id);
+      return choice
+        ? [
+            {
+              ...t,
+              goal: choice.goal,
+              unit: choice.unit ?? t.unit,
+              weekly: choice.weekly ?? t.weekly,
+            },
+          ]
+        : [];
+    });
+    const id = res.locals.identity.account_id;
+    await withAccount(pool, id, (db) => seed(db, id, selected));
+    res.sendStatus(204);
   });
   router.post("/auth/password", async (req, res) => {
     const { currentPassword, password } = changePassword.parse(req.body);

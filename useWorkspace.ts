@@ -3,6 +3,7 @@ import { initial, valid, type Data, type Entry, type Tracker } from "./model";
 import { ApiError, trackingApi } from "./trackingApi";
 
 export type Change =
+  | { type: "starters"; trackers: Tracker[] }
   | { type: "saveTracker"; tracker: Tracker }
   | { type: "saveEntry"; entry: Entry }
   | { type: "deleteTracker"; id: string }
@@ -27,6 +28,17 @@ async function apply(
 ): Promise<Data> {
   const { trackers, entries } = data;
   switch (change.type) {
+    case "starters":
+      if (connected) return api.starters(change.trackers);
+      return {
+        entries,
+        trackers: [
+          ...trackers,
+          ...change.trackers.filter(
+            (t) => !trackers.some((row) => row.id === t.id),
+          ),
+        ],
+      };
     case "saveTracker": {
       const saved = connected
         ? await api.saveTracker(change.tracker)

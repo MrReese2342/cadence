@@ -6,6 +6,11 @@
 !*.css
 !index.html
 !cadence.svg
+!public/
+!public/emoji/
+!public/emoji/*.png
+!public/emoji/steps.svg
+!public/emoji/LICENSE.txt
 !tsconfig*.json
 !api/
 !api/*.ts

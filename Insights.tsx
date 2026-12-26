@@ -1,7 +1,8 @@
+import { fmt, locale, tr, period as unit } from "./i18n";
 import { useState, type ReactNode } from "react";
 import { Flame, Trophy, Target, ChartNoAxesCombined } from "lucide-react";
 import { compare, streaks, summarize } from "./analytics";
-import { fmt, series, date, type Tracker, type Entry } from "./model";
+import { series, date, type Tracker, type Entry } from "./model";
 import "./insights.css";
 
 type Props = {
@@ -12,13 +13,11 @@ type Props = {
   count: number;
 };
 const label = (s: string) =>
-  date(s).toLocaleDateString("en-US", {
+  date(s).toLocaleDateString(locale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
-const unit = (weekly: boolean, n: number) =>
-  (weekly ? "week" : "day") + (n === 1 ? "" : "s");
 
 export function Insights(
   props: Props & { trackers: Tracker[]; children: ReactNode },
@@ -35,83 +34,88 @@ export function Insights(
         <div>
           <span>
             <Flame />
-            Current streak
+            {tr("Current streak")}
           </span>
           <strong>
             {streak.current} {unit(t.weekly, streak.current)}
           </strong>
           <small>
             {!streak.current
-              ? "No active streak"
+              ? tr("No active streak")
               : streak.held
-                ? "Still in progress"
+                ? tr("Still in progress")
                 : t.goal
-                  ? "Goal met"
-                  : "Activity logged"}
+                  ? tr("Goal met")
+                  : tr("Activity logged")}
           </small>
         </div>
         <div>
           <span>
             <Trophy />
-            Best streak
+            {tr("Best streak")}
           </span>
           <strong>
             {streak.best} {unit(t.weekly, streak.best)}
           </strong>
-          <small>Through {label(end)}</small>
+          <small>{tr("Through {{date}}", { date: label(end) })}</small>
         </div>
         <div>
           <span>
             <Target />
-            {t.goal ? "Goal reached" : "Activity logged"}
+            {t.goal ? tr("Goal reached") : tr("Activity logged")}
           </span>
           <strong>
             {summary.hits} / {count}
           </strong>
           <small>
-            Last {count} {periods}
+            {tr(t.weekly ? "Last {{count}} weeks" : "Last {{count}} days", {
+              count,
+            })}
           </small>
         </div>
         <div>
           <span>
             <ChartNoAxesCombined />
-            Average
+            {tr("Average")}
           </span>
           <strong>{logged ? fmt(+mean.toFixed(4)) + " " + t.unit : "—"}</strong>
           <small>
-            {logged} logged {unit(t.weekly, logged)}
+            {tr("{{count}} logged {{unit}}", {
+              count: logged,
+              unit: unit(t.weekly, logged),
+            })}
           </small>
         </div>
       </div>
       <div className="takeaway">
         {!logged ? (
-          "Add an entry for " + t.name + " to start seeing patterns."
+          tr("Add an entry for {{name}} to start seeing patterns.", {
+            name: t.name,
+          })
         ) : change === null ? (
-          "Log at least three " +
-          periods +
-          " in each of two consecutive " +
-          count +
-          "-" +
-          unit(t.weekly, 1) +
-          " windows to compare averages."
+          tr(
+            "Log at least three {{units}} in each of two consecutive {{count}}-{{unit}} windows to compare averages.",
+            { units: periods, count, unit: unit(t.weekly, 1) },
+          )
         ) : (
           <>
-            Your average for <b>{t.name}</b>{" "}
-            {Math.abs(change) < 0.05 ? (
-              "held steady"
-            ) : (
-              <>
-                was{" "}
-                <b>
-                  {fmt(+Math.abs(change).toFixed(1))}%{" "}
-                  {change > 0 ? "higher" : "lower"}
-                </b>
-              </>
-            )}{" "}
-            than in the previous {count} {periods}. You logged {logged}{" "}
-            {periods} this time and {previous.logged} before.
+            {tr("Your average for {{name}}", { name: t.name })}{" "}
+            <b>
+              {Math.abs(change) < 0.05
+                ? tr("held steady")
+                : tr(
+                    change > 0
+                      ? "was {{amount}}% higher"
+                      : "was {{amount}}% lower",
+                    { amount: fmt(+Math.abs(change).toFixed(1)) },
+                  )}
+            </b>{" "}
+            {tr(
+              "compared with the previous {{count}} {{units}}. You logged {{logged}} {{units}} this time and {{previous}} before.",
+              { count, units: periods, logged, previous: previous.logged },
+            )}
           </>
-        )}
+        )}{" "}
       </div>
       {children}
       <div className="panels">
@@ -120,15 +124,15 @@ export function Insights(
           <Relationship {...props} others={others} />
         ) : (
           <div>
-            <h2>Compare trackers</h2>
-            <p>Create a second tracker to compare activity.</p>
+            <h2>{tr("Compare trackers")}</h2>
+            <p>{tr("Create a second tracker to compare activity.")}</p>
           </div>
         )}
       </div>
       <p className="foot">
-        Streaks use your current goal, or any logged amount without a goal. An
-        unfinished period keeps the preceding streak alive. Averages skip
-        missing logs and include the selected period so far.
+        {tr(
+          "Streaks use your current goal, or any logged amount without a goal. An unfinished period keeps the preceding streak alive. Averages skip missing logs and include the selected period so far.",
+        )}
       </p>
     </div>
   );
@@ -141,24 +145,27 @@ function Calendar({ t, entries, end }: Props) {
   const points = series(t, entries, end, weekly ? 52 : 14 * 7 + weekday + 1);
   const max = t.goal || Math.max(...points.map((p) => p.value), 0.0001);
   const detail = (p: (typeof points)[number]) =>
-    (weekly ? "Week of " : "") +
-    label(p.day) +
-    " · " +
-    (p.value ? fmt(p.value) + " " + t.unit : "No log");
+    (weekly ? tr("Week of {{date}}", { date: label(p.day) }) : label(p.day)) +
+    ", " +
+    (p.value ? fmt(p.value) + " " + t.unit : tr("No log"));
   const active =
     points.find((p) => p.day === focus) ?? points[points.length - 1];
   return (
     <div>
-      <h2>Activity map</h2>
+      <h2>{tr("Activity map")}</h2>
       <p>
         {weekly
-          ? "52 weeks · Read down each column"
-          : "15 weeks · Monday to Sunday"}
+          ? tr("52 weeks, one column at a time")
+          : tr("15 weeks from Monday to Sunday")}
       </p>
       <div className={"calendar " + (weekly ? "weekly" : "daily")}>
         {!weekly && (
           <div className="weekdays">
-            {"MTWTFSS".split("").map((d, i) => (
+            {Array.from({ length: 7 }, (_, i) =>
+              new Date(2024, 0, 1 + i).toLocaleDateString(locale(), {
+                weekday: "narrow",
+              }),
+            ).map((d, i) => (
               <span key={i}>{d}</span>
             ))}
           </div>
@@ -185,11 +192,11 @@ function Calendar({ t, entries, end }: Props) {
         </div>
       </div>
       <div className="legend">
-        No log{" "}
+        {tr("No log")}{" "}
         {[0, 0.25, 0.5, 0.75, 1].map((n) => (
           <i key={n} style={{ opacity: n || 0.12 }} />
         ))}
-        {t.goal ? "Goal met" : "Peak"}
+        {t.goal ? tr("Goal met") : tr("Peak")}
       </div>
       <output>{detail(active)}</output>
     </div>
@@ -214,7 +221,8 @@ function Relationship({
     count,
     today,
   );
-  const period = weekly ? "week" : "day";
+  const period = unit(weekly, 1),
+    units = unit(weekly, 2);
   const round = (n: number) => Number(n.toFixed(2));
   const difference = groups
     ? round(round(groups.high.average) - round(groups.low.average))
@@ -222,9 +230,9 @@ function Relationship({
   return (
     <div className="comparison">
       <div className="row wrap">
-        <h2>Compare with</h2>
+        <h2>{tr("Compare with")}</h2>
         <select
-          aria-label="Comparison tracker"
+          aria-label={tr("Comparison tracker")}
           value={other.id}
           onChange={(e) => choose(e.target.value)}
         >
@@ -239,15 +247,17 @@ function Relationship({
         {groups ? (
           <>
             <p className="finding">
-              On {period}s with higher {t.name} totals, your {other.name}{" "}
-              average was{" "}
+              {tr(
+                "On {{units}} with higher {{name}} totals, your {{other}} average was",
+                { units, name: t.name, other: other.name },
+              )}{" "}
               <b>
                 {difference === 0
-                  ? "about the same"
-                  : fmt(Math.abs(difference)) +
-                    " " +
-                    other.unit +
-                    (difference > 0 ? " higher" : " lower")}
+                  ? tr("about the same")
+                  : tr(
+                      difference > 0 ? "{{amount}} higher" : "{{amount}} lower",
+                      { amount: fmt(Math.abs(difference)) + " " + other.unit },
+                    )}
               </b>
               .
             </p>
@@ -255,10 +265,10 @@ function Relationship({
               <div className="bucket" key={i}>
                 <div className="row wrap">
                   <span>
-                    {i ? "Below " : "At least "}
-                    {fmt(groups.threshold)} {t.unit}{" "}
+                    {tr(i ? "Below" : "At least")} {fmt(groups.threshold)}{" "}
+                    {t.unit}{" "}
                     <small>
-                      ({group.size} {period}s)
+                      ({group.size} {unit(weekly, group.size)})
                     </small>
                   </span>
                   <b>
@@ -283,20 +293,23 @@ function Relationship({
         ) : (
           <p>
             {pairs.length < 7
-              ? "Log both trackers for at least 7 complete " +
-                period +
-                "s to compare averages. Try a longer range."
-              : "Your " +
-                t.name +
-                " totals are too similar to form two groups of at least three " +
-                period +
-                "s. Try a longer range."}
+              ? tr(
+                  "Log both trackers for at least 7 complete {{units}} to compare averages. Try a longer range.",
+                  { units },
+                )
+              : tr(
+                  "Your {{name}} totals are too similar to form two groups of at least three {{units}}. Try a longer range.",
+                  { name: t.name, units },
+                )}
           </p>
         )}
         <p className="foot">
-          Both logged in {pairs.length} of {count} complete {period}s through{" "}
-          {label(until)}. {weekly && "Both totals are weekly. "}Missing logs are
-          skipped.
+          {tr(
+            "Both logged in {{pairs}} of {{count}} complete {{units}} through {{date}}.",
+            { pairs: pairs.length, count, units, date: label(until) },
+          )}{" "}
+          {weekly && tr("Both totals are weekly.")}{" "}
+          {tr("Missing logs are skipped.")}
         </p>
       </div>
     </div>

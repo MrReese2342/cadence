@@ -56,7 +56,17 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             await expect(page.getByRole("alert")).toBeVisible();
             await expect(button("New tracker")).toHaveCount(0);
             await button("Try again").click();
-            await expect(page.locator("article")).toHaveCount(6);
+            await button("Skip and use defaults").click();
+            await expect(page.locator("article")).toHaveCount(9);
+            await expect(page.getByTitle("Log Home cooking")).toBeVisible();
+            await expect(
+              page.getByTitle("Log Time with loved ones"),
+            ).toBeVisible();
+            await expect(
+              page
+                .locator(".goal-group")
+                .filter({ hasText: /Coding|Magnesium|Protein|TV shows/ }),
+            ).toHaveCount(0);
             await expect(button("Temporary API")).toBeVisible();
             const noHeader = await fetch(url + "/api/entries");
             assert.equal(noHeader.status, 403);
@@ -74,8 +84,9 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
           "Tracker creation uses the returned ID and trimmed server value",
           async () => {
             await button("New tracker").click();
+            await page.getByText("More ideas").click();
             await button("Magnesium").first().click();
-            await page.getByPlaceholder("e.g. Magnesium").fill(" Magnesium ");
+            await page.getByPlaceholder("e.g. Stretching").fill(" Magnesium ");
             await button("Create tracker").click();
             await expect(
               page.getByTitle("Log Magnesium", { exact: true }),
@@ -190,7 +201,7 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             await button("Delete tracker").click();
             await expect(card).toHaveCount(0);
             await page.reload();
-            await expect(page.locator("article")).toHaveCount(6);
+            await expect(page.locator("article")).toHaveCount(9);
             await button("History").click();
             await expect(page.getByText("No entries yet.")).toBeVisible();
             assert.deepEqual(await db.entries({}), []);
@@ -218,9 +229,147 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
           await page.getByLabel("Email address").fill("ALICE@example.test");
           await page.locator("#password").fill("four violet clouds dance");
           await button("Sign in").click();
-          await expect(page.locator("article")).toHaveCount(6);
+          await expect(page.locator("article")).toHaveCount(9);
           assert.deepEqual(errors, []);
         });
+        await t.test(
+          "French onboarding, goal review, walkthrough and language persistence",
+          async () => {
+            const french = await browser.newPage({
+              locale: "fr-FR",
+              viewport: { width: 375, height: 812 },
+            });
+            french.setDefaultTimeout(7500);
+            const click = (name) =>
+              french.getByRole("button", { name, exact: true }).click();
+            await french.goto(url);
+            await expect(french.locator("html")).toHaveAttribute("lang", "fr");
+            await click("Créer un compte");
+            await french
+              .getByLabel("Adresse e-mail")
+              .fill("bienvenue@example.test");
+            await french.locator("#password").fill("four violet clouds dance");
+            await click("Créer un compte");
+            const sounds = french.locator(".setup-sound");
+            await expect(sounds).toHaveAttribute("aria-pressed", "true");
+            await sounds.click();
+            await expect(sounds).toHaveAttribute("aria-pressed", "false");
+            await expect(french.locator(".interest-grid")).not.toContainText(
+              /Programmation|Magnésium/,
+            );
+            await expect(french.locator(".interest-grid")).toContainText(
+              "Repas maison",
+            );
+            await french.getByRole("button", { name: /^Sport/ }).click();
+            await french.screenshot({
+              path: "test-results/welcome-fr.png",
+              fullPage: true,
+            });
+            await click("Suivant");
+            await french
+              .getByRole("button", { name: /^Commencer doucement/ })
+              .click();
+            await click("Suivant");
+            await expect(french.getByLabel("Objectif pour Pas")).toHaveValue(
+              "5000",
+            );
+            await french.getByLabel("Objectif pour Pas").fill("4200");
+            await french.getByRole("checkbox", { name: /Exercice/ }).uncheck();
+            await click("Ajouter les suivis");
+            await expect(french.locator("article")).toHaveCount(1);
+            await expect(french.locator("#weekly")).toHaveCount(0);
+            await expect(french.locator("#daily")).toBeVisible();
+            await expect(french.locator("article")).toContainText("4 200");
+            await french.getByTitle("Saisir pour Pas").click();
+            await french.getByPlaceholder("Quantité à ajouter").fill("42");
+            await click("Enregistrer");
+            await expect(french.locator("aside")).toContainText(
+              "Suivez vos progrès",
+            );
+            await expect(french.locator(".liquid")).toHaveAttribute(
+              "aria-valuenow",
+              "1",
+            );
+            await click("Pas");
+            await expect(french.locator("aside")).toContainText(
+              "Prenez du recul",
+            );
+            for (const title of [
+              "Remontez le temps",
+              "Corrigez une saisie",
+              "Ajustez vos objectifs",
+              "Personnalisez",
+            ]) {
+              await click("Suivant");
+              await expect(french.locator("aside")).toContainText(title);
+            }
+            await click("Terminer");
+            await click("Analyses");
+            await expect(
+              french.getByText("Série en cours", { exact: true }),
+            ).toBeVisible();
+            await french.screenshot({
+              path: "test-results/insights-fr.png",
+              fullPage: true,
+            });
+            assert.equal(
+              await french.evaluate(() => document.body.scrollWidth),
+              375,
+            );
+            await french.getByTitle("Paramètres").click();
+            await french.getByLabel("Langue").selectOption("en");
+            await french.reload();
+            await expect(french.locator("article")).toContainText("Steps");
+            await expect(french.locator("article")).toContainText("42 / 4,200");
+            await expect(french.locator("article")).toHaveCount(1);
+            await french.getByTitle("Settings").click();
+            await expect(french.locator(".setup-sound")).toHaveAttribute(
+              "aria-pressed",
+              "false",
+            );
+            await click("Personalize dashboard");
+            await french.getByRole("button", { name: /^Movement/ }).click();
+            await french.getByRole("button", { name: /^Music/ }).click();
+            await click("Next");
+            await expect(french.locator(".setup-picks")).toHaveCount(0);
+            await click("Next");
+            await expect(french.getByLabel("Goal for Steps")).toHaveCount(0);
+            await french
+              .getByLabel("Unit for Exercise", { exact: true })
+              .selectOption("hours");
+            await french.getByLabel("Goal for Exercise").fill("3.5");
+            await french.getByLabel("Frequency for Exercise").selectOption("0");
+            await french
+              .getByLabel("Unit for Music practice", { exact: true })
+              .selectOption("custom");
+            await french
+              .getByLabel("Custom unit for Music practice")
+              .fill("songs");
+            await click("Back");
+            await click("Next");
+            await expect(french.getByLabel("Goal for Exercise")).toHaveValue(
+              "3.5",
+            );
+            await expect(
+              french.getByLabel("Custom unit for Music practice"),
+            ).toHaveValue("songs");
+            await click("Add trackers");
+            await expect(french.locator("article")).toHaveCount(3);
+            await french.reload();
+            const exercise = french
+              .locator("article")
+              .filter({ hasText: "Exercise" });
+            await expect(exercise).toContainText("3.5 hours");
+            await expect(exercise).toContainText("Daily goal");
+            await expect(
+              french.locator("article").filter({ hasText: "Music practice" }),
+            ).toContainText("songs");
+            await expect(
+              french.locator("article").filter({ hasText: "Steps" }),
+            ).toContainText("42 / 4,200");
+            await french.close();
+          },
+        );
       } finally {
         await browser.close();
       }
