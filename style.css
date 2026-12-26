@@ -111,6 +111,39 @@ input,
   border-radius: 30px;
   color: #cfced6;
 }
+.mode.connected {
+  color: var(--accent);
+  background: #73edc412;
+  gap: 7px;
+}
+.connection {
+  display: grid;
+  min-height: 85vh;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.connection svg {
+  color: var(--accent);
+}
+.connection button svg {
+  color: inherit;
+}
+[role="alert"] {
+  color: #ffa3a3;
+  overflow-wrap: anywhere;
+}
+dialog [role="status"] {
+  color: var(--accent);
+}
+form[inert] {
+  opacity: 0.6;
+}
+.settings p {
+  line-height: 1.65;
+  margin: 0;
+}
 .top {
   margin: 40px 0 26px;
 }

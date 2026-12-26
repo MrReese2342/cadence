@@ -1,12 +1,27 @@
 {
   "name": "cadence",
   "version": "1.0.0",
-  "main": "index.js",
+  "engines": {
+    "node": ">=22.14.0"
+  },
   "scripts": {
     "test": "playwright test",
+    "test:db": "node database/check.mjs",
+    "test:api": "node --import tsx --test api/integration.mjs",
+    "test:full": "node --import tsx --test api/browser.mjs",
+    "test:auth": "npm run build && node --test api/auth-check.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "dev:api": "tsx api/demo.mjs",
+    "dev:full": "node --env-file-if-exists=.env --import tsx api/full.mjs",
+    "dev:db": "node --env-file-if-exists=.env --import tsx api/full.mjs --persistent",
+    "learn:api": "tsx api/learn.mjs",
+    "build:api": "tsc -p tsconfig.api.json",
+    "db:migrate": "node --env-file-if-exists=.env database/release.mjs",
+    "start": "node --env-file-if-exists=.env build-api/api/server.js",
+    "local": "npm run build && node --env-file-if-exists=.env database/local.mjs",
+    "start:api": "node --env-file-if-exists=.env build-api/api/server.js",
+    "build": "tsc --noEmit && vite build && npm run build:api",
+    "preview": "npm start"
   },
   "keywords": [],
   "author": "",
@@ -15,17 +30,28 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
+    "@node-rs/argon2": "^2.2.2",
+    "cookie": "^1.1.1",
+    "express": "^5.3.0",
+    "google-auth-library": "^10.9.1",
+    "helmet": "^8.3.1",
     "lucide-react": "^1.96.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },

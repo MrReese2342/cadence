@@ -1,5 +1,19 @@
 import { Insights } from "./Insights";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import {
+  connected as usesAccounts,
+  useWorkspace,
+  type Change,
+} from "./useWorkspace";
+import { AuthGate, AccountControls, type Account } from "./Auth";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ComponentProps,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   Footprints,
@@ -24,19 +38,10 @@ import {
   Check,
   ChartSpline,
   ChartColumn,
+  Database,
+  RefreshCw,
+  UserRound,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ReferenceLine,
-} from "recharts";
 import {
   templates,
   colors,
@@ -44,10 +49,8 @@ import {
   date,
   shift,
   series,
-  initial,
   valid,
   fmt,
-  type Data,
   type Tracker,
   type Entry,
 } from "./model";
@@ -68,117 +71,26 @@ const today = () => key(new Date());
 const short = (day: string) =>
   date(day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const tint = (t: Tracker) => ({ "--accent": t.color }) as CSSProperties;
-function Graph({
-  t,
-  entries,
-  end,
-  count,
-  large = false,
-}: {
-  t: Tracker;
-  entries: Entry[];
-  end: string;
-  count: number;
-  large?: boolean;
-}) {
-  const points = series(t, entries, end, count),
-    id = (large ? "big" : "small") + t.id;
-  const Chart = t.bar ? BarChart : AreaChart;
+// Load the charting library only when the dashboard actually renders a graph.
+const Chart = lazy(() => import("./Graph"));
+function Graph(props: Omit<ComponentProps<typeof Chart>, "short">) {
   return (
-    <div style={{ height: large ? 260 : 70, minWidth: 0 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <Chart
-          data={points}
-          margin={{
-            top: 8,
-            right: large ? 16 : 6,
-            left: large ? 0 : 3,
-            bottom: 3,
-          }}
-        >
-          <defs>
-            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={t.color} stopOpacity=".36" />
-              <stop offset="100%" stopColor={t.color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <XAxis
-            dataKey="day"
-            hide={!large}
-            tickFormatter={short}
-            tickLine={false}
-            axisLine={false}
-            minTickGap={25}
-          />
-          <YAxis
-            hide={!large}
-            width={48}
-            axisLine={false}
-            tickLine={false}
-            domain={[0, large ? "auto" : (n: number) => Math.max(1, n)]}
-          />
-          {large && <CartesianGrid vertical={false} stroke="#ffffff13" />}
-          {large && t.goal > 0 && (
-            <ReferenceLine
-              y={t.goal}
-              stroke={t.color}
-              strokeDasharray="5 6"
-              ifOverflow="extendDomain"
-            />
-          )}
-          {large && (
-            <Tooltip
-              cursor={{ fill: "#ffffff10" }}
-              contentStyle={{
-                background: "#202127",
-                border: 0,
-                borderRadius: 12,
-              }}
-              labelFormatter={(v) =>
-                (t.weekly ? "Week of " : "") + short(String(v))
-              }
-              formatter={(v) => [fmt(Number(v)), t.unit]}
-            />
-          )}
-          {t.bar ? (
-            <Bar
-              dataKey="value"
-              fill={t.color}
-              radius={[4, 4, 2, 2]}
-              maxBarSize={large ? 42 : 14}
-              isAnimationActive={false}
-            />
-          ) : (
-            <Area
-              dataKey="value"
-              type="monotone"
-              strokeWidth={2.6}
-              stroke={t.color}
-              fill={"url(#" + id + ")"}
-              isAnimationActive={false}
-              dot={(p) => (
-                <circle
-                  key={p.index}
-                  cx={p.cx}
-                  cy={p.cy}
-                  r={p.index === count - 1 ? 4 : 0}
-                  fill={t.color}
-                />
-              )}
-            />
-          )}
-        </Chart>
-      </ResponsiveContainer>
-    </div>
+    <Suspense
+      fallback={
+        <div
+          style={{ height: props.large ? 260 : 70 }}
+          aria-label="Loading chart"
+        />
+      }
+    >
+      <Chart {...props} short={short} />
+    </Suspense>
   );
 }
-function App() {
-  const [demo, setDemo] = useState(localStorage.mode !== "personal");
-  const storage = demo ? "cadence-demo" : "cadence-personal";
-  const [data, set] = useState<Data>(
-    () => JSON.parse(localStorage.getItem(storage) || "null") ?? initial(demo),
-  );
-  const { trackers, entries } = data;
+function App({ account }: { account?: Account }) {
+  const workspace = useWorkspace(account?.ref);
+  const { data, connected, temporary, demo, storage, error, saving } =
+    workspace;
   const [day, D] = useState(today),
     [page, P] = useState(0),
     [selected, S] = useState("0"),
@@ -187,20 +99,38 @@ function App() {
     [draft, T] = useState(templates[0]),
     [entry, E] = useState<Entry>({ id: "", tracker: "", date: day, value: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
-  const active = trackers.find((t) => t.id === selected) || trackers[0];
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
   }, [modal]);
 
-  function save(next: Data) {
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-      set(next);
-      M("");
-    } catch {
-      alert("Storage full. Export a backup before continuing.");
-    }
+  if (!data) {
+    return (
+      <main className="shell connection">
+        <Database size={30} />
+        <h1>Cadence</h1>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button className="primary" onClick={workspace.retry}>
+              <RefreshCw size={17} /> Try again
+            </button>
+            {account && <AccountControls account={account} />}
+          </>
+        ) : (
+          <p role="status">Loading trackers and entries…</p>
+        )}
+      </main>
+    );
+  }
+  const { trackers, entries } = data;
+  const active = trackers.find((t) => t.id === selected) || trackers[0];
+  function closeDialog() {
+    workspace.clearError();
+    M("");
+  }
+  async function save(change: Change) {
+    if (await workspace.save(change)) closeDialog();
   }
   function edit(t: Tracker) {
     T(t);
@@ -225,12 +155,16 @@ function App() {
     );
     T(match ? { ...match, id: "", name } : { ...draft, name });
   }
-  const mode = (
+  const mode = connected ? (
+    <button className="mode connected" onClick={() => M("Settings")}>
+      {temporary ? <Database size={15} /> : <UserRound size={15} />}
+      {temporary ? "Temporary API" : "Account"}
+    </button>
+  ) : (
     <button
       className="mode"
       onClick={() => {
         localStorage.mode = demo ? "personal" : "demo";
-        setDemo(!demo);
         location.reload();
       }}
     >
@@ -457,27 +391,35 @@ function App() {
           </section>
         )}
       </main>
-      <dialog ref={dialog} onCancel={() => M("")}>
+      <dialog
+        ref={dialog}
+        aria-labelledby="modal-title"
+        onCancel={(event) => {
+          if (saving) event.preventDefault();
+          else closeDialog();
+        }}
+      >
         <div className="row">
-          <h2>{modal}</h2>
-          <button title="Close" onClick={() => M("")}>
+          <h2 id="modal-title">{modal}</h2>
+          <button title="Close" disabled={saving} onClick={closeDialog}>
             <X />
           </button>
         </div>
         {demo && <p>Demo data · Changes stay in the demo.</p>}
+        {temporary && modal !== "Settings" && (
+          <p>Temporary data · Cleared when the server stops.</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {saving && <p role="status">Saving changes…</p>}
 
         {modal.endsWith("tracker") && (
           <form
+            inert={saving}
             onSubmit={(e) => {
               e.preventDefault();
               if (!draft.name.trim() || !draft.unit.trim())
                 return alert("Enter a name and unit.");
-              save({
-                ...data,
-                trackers: draft.id
-                  ? trackers.map((t) => (t.id === draft.id ? draft : t))
-                  : [...trackers, { ...draft, id: crypto.randomUUID() }],
-              });
+              save({ type: "saveTracker", tracker: draft });
             }}
           >
             {!draft.id && (
@@ -582,7 +524,7 @@ function App() {
                 </button>
               ))}
             </div>
-            <button className="primary">
+            <button className="primary" disabled={saving}>
               {draft.id ? "Save changes" : "Create tracker"}
             </button>
             {draft.id && (
@@ -591,10 +533,7 @@ function App() {
                 className="danger"
                 onClick={() =>
                   confirm("Delete this tracker and all its entries?") &&
-                  save({
-                    trackers: trackers.filter((t) => t.id !== draft.id),
-                    entries: entries.filter((e) => e.tracker !== draft.id),
-                  })
+                  save({ type: "deleteTracker", id: draft.id })
                 }
               >
                 Delete tracker
@@ -604,14 +543,10 @@ function App() {
         )}
         {modal.endsWith("entry") && (
           <form
+            inert={saving}
             onSubmit={(e) => {
               e.preventDefault();
-              save({
-                ...data,
-                entries: entry.id
-                  ? entries.map((v) => (v.id === entry.id ? entry : v))
-                  : [{ ...entry, id: crypto.randomUUID() }, ...entries],
-              });
+              save({ type: "saveEntry", entry });
             }}
           >
             <label>
@@ -637,17 +572,16 @@ function App() {
                 onChange={(e) => E({ ...entry, date: e.target.value })}
               />
             </label>
-            <button className="primary">Save entry</button>
+            <button className="primary" disabled={saving}>
+              Save entry
+            </button>
             {entry.id && (
               <button
                 type="button"
                 className="danger"
                 onClick={() =>
                   confirm("Delete entry?") &&
-                  save({
-                    ...data,
-                    entries: entries.filter((e) => e.id !== entry.id),
-                  })
+                  save({ type: "deleteEntry", id: entry.id })
                 }
               >
                 Delete entry
@@ -657,11 +591,16 @@ function App() {
         )}
         {modal === "Settings" && (
           <div className="settings">
+            {account && <AccountControls account={account} />}
             <p>
-              Saved only in this browser on this device. Export regularly to
-              keep a copy. Changing units does not convert past amounts.
+              {temporary
+                ? "This API demo uses a temporary PostgreSQL database. Reloading keeps your changes. Stopping the server clears them."
+                : connected
+                  ? "Changes are saved to your Cadence account."
+                  : "Saved only in this browser on this device. Export regularly to keep a copy."}{" "}
+              Changing units does not convert past amounts.
             </p>
-            {mode}
+            {!connected && mode}
             <button
               onClick={() => {
                 const a = document.createElement("a");
@@ -677,35 +616,50 @@ function App() {
             >
               Export backup
             </button>
-            <label>
-              Restore backup
-              <input
-                type="file"
-                accept=".json"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  try {
-                    const next = JSON.parse(await f.text());
-                    if (!valid(next)) throw Error();
-                    if (
-                      confirm(
-                        "Replace all current " +
-                          (demo ? "demo" : "personal") +
-                          " data with this backup?",
+            {connected ? (
+              <p>
+                Backups can be restored in a browser workspace. Your browser
+                records stay separate.
+              </p>
+            ) : (
+              <label>
+                Restore backup
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      const next = JSON.parse(await f.text());
+                      if (!valid(next)) throw Error();
+                      if (
+                        confirm(
+                          "Replace all current " +
+                            (demo ? "demo" : "personal") +
+                            " data with this backup?",
+                        )
                       )
-                    )
-                      save(next);
-                  } catch {
-                    alert("Invalid backup");
-                  }
-                }}
-              />
-            </label>
+                        save({ type: "restore", data: next });
+                    } catch {
+                      alert("Invalid backup");
+                    }
+                  }}
+                />
+              </label>
+            )}
           </div>
         )}
       </dialog>
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  usesAccounts ? (
+    <AuthGate>
+      {(account) => <App key={account.ref} account={account} />}
+    </AuthGate>
+  ) : (
+    <App />
+  ),
+);

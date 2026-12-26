@@ -3,3 +3,8 @@ dist
 test-results
 playwright-report
 .env*
+!.env.example
+/build-api/
+/release/
+/ad/
+client_secret*.json

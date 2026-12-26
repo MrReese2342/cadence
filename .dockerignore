@@ -1,0 +1,16 @@
+**
+!package.json
+!package-lock.json
+!*.ts
+!*.tsx
+!*.css
+!index.html
+!cadence.svg
+!tsconfig*.json
+!api/
+!api/*.ts
+!database/
+!database/*.sql
+!database/migrate.mjs
+!database/release.mjs
+*.spec.ts
