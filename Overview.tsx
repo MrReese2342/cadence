@@ -1,48 +1,24 @@
 import { Check } from "lucide-react";
 import { tr, fmt, displayTracker } from "./i18n";
-import { templates, type Tracker } from "./model";
-
-export const iconArt = [
-  "steps",
-  "books",
-  "running_shoe",
-  "droplet",
-  "cut_of_meat",
-  "television",
-  "pill",
-  "chart_increasing",
-];
-const presetArt: Record<string, string> = {
-  "7": "laptop",
-  "8": "video_game",
-  "9": "artist_palette",
-  "10": "lotus",
-  "11": "graduation_cap",
-  "12": "headphone",
-  "13": "crescent_moon",
-  "14": "money_bag",
-  "15": "compass",
-  "16": "potted_plant",
-  "17": "telescope",
-  "18": "running_shoe",
-  "19": "cooking",
-  "20": "notebook",
-  "21": "broom",
-  "22": "two_hearts",
-};
+import { defaultIcon, icons, templates, type Tracker } from "./model";
 
 export function iconSource(art: string) {
   return art === "steps" ? "/emoji/steps.svg" : "/emoji/" + art + ".png";
 }
 
-export function trackerArt(t: Tracker) {
-  if (t.icon !== 7) return iconArt[t.icon] ?? iconArt[7];
+// Resolve the old automatic slot before editing, even for translated presets.
+export function trackerIcon(t: Tracker) {
+  if (t.icon !== 7) return t.icon;
   const preset =
     templates.find((p) => p.id === t.id) ??
     templates.find(
       (p) => p.name === t.name || displayTracker(p).name === t.name,
     );
-  return (preset && presetArt[preset.id]) || iconArt[7];
+  return preset && Number(preset.id) >= 7 ? preset.icon : defaultIcon;
+}
+
+export function trackerArt(t: Tracker) {
+  return icons[trackerIcon(t)]?.[0] ?? icons[defaultIcon][0];
 }
 
 export function Liquid({

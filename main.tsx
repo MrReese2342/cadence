@@ -4,10 +4,11 @@ import { Insights } from "./Insights";
 import {
   GoalHeading,
   Liquid,
-  iconArt,
+  trackerIcon,
   iconSource,
   trackerArt,
 } from "./Overview";
+import { DecimalInput, decimal } from "./DecimalInput";
 import { feedback, SoundToggle } from "./Feedback";
 import { Welcome, Guide, tips } from "./Welcome";
 import {
@@ -49,6 +50,8 @@ import {
   starterTrackers,
   templates,
   colors,
+  icons,
+  defaultIcon,
   key,
   date,
   shift,
@@ -62,6 +65,17 @@ import "./style.css";
 import "./light.css";
 import { Landing } from "./Landing";
 import { ThemeProvider, ThemeToggle } from "./Theme";
+const colorNames = [
+  "Mint",
+  "Lavender",
+  "Peach",
+  "Sky blue",
+  "Gold",
+  "Pink",
+  "Aqua",
+  "Lime",
+  "Coral",
+];
 const pages = ["Dashboard", "Insights", "History"];
 const today = () => key(new Date());
 const short = (day: string) =>
@@ -97,6 +111,9 @@ function App({ account }: { account?: Account }) {
   const [modal, M] = useState(""),
     [draft, T] = useState(templates[0]),
     [entry, E] = useState<Entry>({ id: "", tracker: "", date: day, value: 0 });
+  const [amount, setAmount] = useState("");
+  const [goalText, setGoalText] = useState("");
+  const [moreIcons, setMoreIcons] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
@@ -194,11 +211,15 @@ function App({ account }: { account?: Account }) {
     }
   }
   function edit(t: Tracker) {
-    T(t);
+    const icon = trackerIcon(t);
+    T({ ...t, icon });
+    setMoreIcons(icon > defaultIcon);
+    setGoalText(String(t.goal || ""));
     M("Edit tracker");
   }
   function log(t: Tracker, e?: Entry) {
     T(t);
+    setAmount(e ? String(e.value) : "");
     E(e || { id: "", tracker: t.id, date: day, value: 0 });
     M(e ? "Edit entry" : "Add entry");
   }
@@ -207,7 +228,7 @@ function App({ account }: { account?: Account }) {
     name: "",
     unit: "",
     goal: 0,
-    icon: 7,
+    icon: defaultIcon,
     id: "",
   };
   function presetChoices(items: Tracker[]) {
@@ -215,6 +236,12 @@ function App({ account }: { account?: Account }) {
       <div className="choices">
         {items.map((t) => (
           <button type="button" key={t.id} onClick={() => suggest(t.name)}>
+            <img
+              width="19"
+              height="19"
+              alt=""
+              src={iconSource(trackerArt(t))}
+            />
             {t.name}
           </button>
         ))}
@@ -225,6 +252,10 @@ function App({ account }: { account?: Account }) {
     const match = presets.find(
       (t) => t.name.toLowerCase() === name.trim().toLowerCase(),
     );
+    if (match) {
+      setGoalText(String(match.goal || ""));
+      if (match.icon > defaultIcon) setMoreIcons(true);
+    }
     T(match ? { ...match, id: "", name } : { ...draft, name });
   }
   const mode = connected ? (
@@ -391,6 +422,8 @@ function App({ account }: { account?: Account }) {
               className="primary"
               onClick={() => {
                 T(blank);
+                setGoalText("");
+                setMoreIcons(false);
                 setTip(null);
                 M("New tracker");
               }}
@@ -580,7 +613,10 @@ function App({ account }: { account?: Account }) {
                           : draft.unit,
                     }
                   : draft;
-              save({ type: "saveTracker", tracker });
+              save({
+                type: "saveTracker",
+                tracker: { ...tracker, goal: decimal(goalText) },
+              });
             }}
           >
             {!draft.id && (
@@ -619,13 +655,7 @@ function App({ account }: { account?: Account }) {
               </label>
               <label>
                 {tr("Goal (optional)")}
-                <input
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={draft.goal || ""}
-                  onChange={(e) => T({ ...draft, goal: +e.target.value })}
-                />
+                <DecimalInput value={goalText} onChange={setGoalText} />
               </label>
             </div>
             <div className="row">
@@ -650,42 +680,64 @@ function App({ account }: { account?: Account }) {
                 </select>
               </label>
             </div>
-            <div className="choices">
-              {iconArt.map((art, i) => (
+            <div>
+              <div className="row picker-title">
+                <span>{tr("Icon")}</span>
                 <button
                   type="button"
-                  title={i === 7 ? tr("Activity") : presets[i].name}
-                  aria-pressed={i === draft.icon}
-                  style={{
-                    outline:
-                      i === draft.icon ? "2px solid " + draft.color : undefined,
-                  }}
-                  key={i}
-                  onClick={() => T({ ...draft, icon: i })}
+                  aria-expanded={moreIcons}
+                  aria-controls="tracker-icons"
+                  onClick={() => setMoreIcons(!moreIcons)}
                 >
-                  <img
-                    width="24"
-                    height="24"
-                    alt=""
-                    src={iconSource(
-                      i === 7 ? trackerArt({ ...draft, icon: 7 }) : art,
-                    )}
-                  />
+                  {tr(moreIcons ? "Show fewer" : "More icons")}
                 </button>
-              ))}
+              </div>
+              <div
+                className="choices tracker-icons"
+                id="tracker-icons"
+                role="group"
+                aria-label={tr("Icon")}
+              >
+                {icons.map(([art, label], i) => {
+                  if (
+                    i === 7 ||
+                    (!moreIcons && i > defaultIcon && draft.icon !== i)
+                  )
+                    return null;
+                  return (
+                    <button
+                      type="button"
+                      title={tr(label)}
+                      aria-label={tr("Use {{name}} icon", { name: tr(label) })}
+                      aria-pressed={i === draft.icon}
+                      key={art}
+                      style={{ "--selection": draft.color } as CSSProperties}
+                      onClick={() => T({ ...draft, icon: i })}
+                    >
+                      <img
+                        width="26"
+                        height="26"
+                        alt=""
+                        src={iconSource(art)}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="choices">
-              {colors.map((color) => (
+            <div
+              className="choices tracker-colors"
+              role="group"
+              aria-label={tr("Color")}
+            >
+              {colors.map((color, i) => (
                 <button
                   type="button"
-                  aria-label={color}
+                  title={tr(colorNames[i])}
+                  aria-label={tr(colorNames[i])}
+                  aria-pressed={draft.color === color}
                   key={color}
-                  style={{
-                    background: color,
-                    color: "black",
-                    width: 32,
-                    height: 32,
-                  }}
+                  style={{ background: color, color: "black" }}
                   onClick={() => T({ ...draft, color })}
                 >
                   {draft.color === color && <Check size={17} />}
@@ -714,22 +766,44 @@ function App({ account }: { account?: Account }) {
             inert={saving}
             onSubmit={(e) => {
               e.preventDefault();
-              save({ type: "saveEntry", entry });
+              save({
+                type: "saveEntry",
+                entry: { ...entry, value: decimal(amount) },
+              });
             }}
           >
             <label>
               {draft.name} ({draft.unit})
-              <input
+              <DecimalInput
                 autoFocus
                 required
-                type="number"
-                min=".0001"
-                step="any"
                 placeholder={tr("Amount to add")}
-                value={entry.value || ""}
-                onChange={(e) => E({ ...entry, value: +e.target.value })}
+                value={amount}
+                onChange={setAmount}
               />
             </label>
+            {!entry.id && /^(l|ml)$/i.test(draft.unit.trim()) && (
+              <div
+                className="choices quick-amounts"
+                role="group"
+                aria-label={tr("Quick amounts")}
+              >
+                {[250, 330, 500, 750].map((ml) => {
+                  const value =
+                    draft.unit.trim().toLowerCase() === "l" ? ml / 1000 : ml;
+                  return (
+                    <button
+                      key={ml}
+                      type="button"
+                      aria-pressed={decimal(amount) === value}
+                      onClick={() => setAmount(fmt(value))}
+                    >
+                      {ml} mL
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <label>
               {tr("Date")}
               <input

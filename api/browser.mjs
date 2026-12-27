@@ -245,6 +245,77 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             assert.deepEqual(errors, []);
           },
         );
+        await t.test(
+          "Mobile icons, fractional goals and water amounts survive reload",
+          async () => {
+            await button("Dashboard").click();
+            await page.getByTitle("Edit Exercise").click();
+            await expect(button("Use Strength icon")).toHaveAttribute(
+              "aria-pressed",
+              "true",
+            );
+            await button("More icons").click();
+            const images = dialog.locator(".tracker-icons img");
+            await expect(images).toHaveCount(33);
+            await expect
+              .poll(() =>
+                images.evaluateAll(
+                  (nodes) =>
+                    new Set(
+                      nodes
+                        .filter((img) => img.naturalWidth)
+                        .map((img) => img.src),
+                    ).size,
+                ),
+              )
+              .toBe(33);
+            await button("Use Time with loved ones icon").click();
+            await button("Coral").click();
+            await button("Save changes").click();
+            await expect(dialog).toBeHidden();
+            await page.getByTitle("Edit Water").click();
+            const goal = page.getByLabel("Goal (optional)");
+            await goal.clear();
+            await goal.pressSequentially("0,75");
+            await button("Save changes").click();
+            await expect(dialog).toBeHidden();
+            await page.getByTitle("Log Water").click();
+            await amount.pressSequentially("0");
+            await expect(amount).toHaveValue("0");
+            await button("Save entry").click();
+            await expect(dialog).toBeVisible();
+            await amount.pressSequentially(".5");
+            await expect(amount).toHaveValue("0.5");
+            await button("Save entry").click();
+            await expect(dialog).toBeHidden();
+            await page.getByTitle("Log Water").click();
+            await button("250 mL").click();
+            await expect(amount).toHaveValue("0.25");
+            await amount.fill("0,25");
+            await button("Save entry").click();
+            await expect(dialog).toBeHidden();
+            await page.reload();
+            await expect(
+              page
+                .locator("article")
+                .filter({ hasText: "Water" })
+                .locator(".value"),
+            ).toContainText("0.75 / 0.75 L");
+            await page.getByTitle("Edit Exercise").click();
+            await expect(
+              button("Use Time with loved ones icon"),
+            ).toHaveAttribute("aria-pressed", "true");
+            await expect(button("Coral")).toHaveAttribute(
+              "aria-pressed",
+              "true",
+            );
+            await page.getByTitle("Close").click();
+            await button("History").click();
+            await expect(
+              page.getByText("0.5 L", { exact: true }),
+            ).toBeVisible();
+          },
+        );
         await t.test("Sign out, reload and sign in on mobile", async () => {
           await page.getByTitle("Settings").click();
           await button("Sign out").click();

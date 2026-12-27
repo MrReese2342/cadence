@@ -109,6 +109,7 @@ export async function withCluster(work, { initialize = true } = {}) {
       psql("001_tracking.sql");
       psql("002_auth.sql");
       psql("003_google.sql");
+      psql("004_tracker_appearance.sql");
     }
     return await work({
       psql,

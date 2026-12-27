@@ -133,7 +133,7 @@ await test("Cadence HTTP API with PostgreSQL", async (t) => {
             "{",
             { ...magnesium, name: " " },
             { ...magnesium, goal: -1 },
-            { ...magnesium, icon: 8 },
+            { ...magnesium, icon: 34 },
             { ...magnesium, color: "red" },
             { ...magnesium, account_id: sessions.get(bob) },
           ]) {

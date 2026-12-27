@@ -28,7 +28,12 @@ test("Personal tracking", async ({ page: p }) => {
   await p.screenshot({ path: "test-results/dashboard.png" });
   await p.getByText("Start tracking").click();
   await expect(p.getByText("View demo")).toBeVisible();
-  await p.getByText("New tracker").click();
+  await p.setViewportSize({ width: 320, height: 820 });
+  const create = p.getByText("New tracker", { exact: true });
+  const before = await create.boundingBox();
+  await create.hover();
+  expect(await create.boundingBox()).toEqual(before);
+  await create.click();
   await expect(p.getByText("Magnesium", { exact: true })).toBeHidden();
   await p.getByText("More ideas").click();
   await p

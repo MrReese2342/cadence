@@ -5,6 +5,51 @@ export const colors = [
   "#71bcff",
   "#f4ce69",
   "#fa91be",
+  "#69d9ed",
+  "#b1e878",
+  "#ff858d",
+];
+// Icon indexes are persisted in PostgreSQL and exported backups. Append only.
+export const icons = [
+  ["steps", "Steps"],
+  ["books", "Reading"],
+  ["running_shoe", "Running"],
+  ["droplet", "Water"],
+  ["cut_of_meat", "Protein"],
+  ["television", "TV shows"],
+  ["pill", "Supplements"],
+  ["chart_increasing", "Activity"], // 7 was automatic
+  ["flexed_biceps", "Strength"],
+  ["bicycle", "Cycling"],
+  ["soccer_ball", "Football"],
+  ["hot_beverage", "Coffee"],
+  ["toothbrush", "Dental care"],
+  ["brain", "Learning"],
+  ["musical_note", "Music"],
+  ["stopwatch", "Timer"],
+  ["camera", "Photography"],
+  ["carrot", "Vegetables"],
+  ["chart_increasing", "Activity"],
+  ["laptop", "Coding"],
+  ["video_game", "Gaming"],
+  ["artist_palette", "Drawing"],
+  ["lotus", "Meditation"],
+  ["graduation_cap", "Study"],
+  ["headphone", "Music practice"],
+  ["crescent_moon", "Sleep"],
+  ["money_bag", "Savings"],
+  ["compass", "Time outside"],
+  ["potted_plant", "Plant care"],
+  ["telescope", "Deep work"],
+  ["cooking", "Home cooking"],
+  ["notebook", "Journaling"],
+  ["broom", "Tidying up"],
+  ["two_hearts", "Time with loved ones"],
+] as const;
+export const defaultIcon = 18;
+const templateIcons = [
+  0, 1, 2, 3, 4, 5, 6, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 8, 30, 31,
+  32, 33,
 ];
 export type Tracker = {
   id: string;
@@ -54,7 +99,7 @@ export const templates: Tracker[] = [
   weekly: !!weekly,
   bar: !!bar,
   id: String(icon),
-  icon: Math.min(icon, 7),
+  icon: templateIcons[icon] ?? defaultIcon,
   color: colors[icon % 6],
 }));
 // Template positions are persisted as IDs. Curate the first experience separately.
@@ -143,7 +188,7 @@ export function valid(d: Data) {
         colors.includes(t.color) &&
         Number.isInteger(t.icon) &&
         t.icon >= 0 &&
-        t.icon <= 7 &&
+        t.icon < icons.length &&
         typeof t.weekly === "boolean" &&
         typeof t.bar === "boolean" &&
         Number.isFinite(t.goal) &&

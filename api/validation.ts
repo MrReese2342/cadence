@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { colors, type Entry, type Tracker } from "../model.js";
+import { colors, icons, type Entry, type Tracker } from "../model.js";
 
 const text = (max: number) =>
   z
@@ -22,7 +22,7 @@ export const trackerBody = z.strictObject({
   weekly: z.boolean(),
   bar: z.boolean(),
   color: z.enum(colors),
-  icon: z.int().min(0).max(7),
+  icon: z.int().min(0).max(icons.length - 1),
 }) satisfies z.ZodType<Omit<Tracker, "id">>;
 
 export const entryBody = z.strictObject({

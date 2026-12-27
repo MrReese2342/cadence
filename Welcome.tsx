@@ -6,6 +6,7 @@ import { feedback, SoundToggle } from "./Feedback";
 import logo from "./cadence.svg";
 import "./welcome.css";
 import { ThemeToggle } from "./Theme";
+import { DecimalInput, decimal } from "./DecimalInput";
 
 const interests = [
   { label: "Movement", art: "running_shoe", ids: ["0", "18"] },
@@ -128,7 +129,7 @@ export function Welcome({ existing, busy, error, exit, apply }: Props) {
     .filter((t) => !edits[t.id]?.removed)
     .map((t) => ({
       ...t,
-      goal: Number(goal(t)),
+      goal: decimal(goal(t)),
       unit: edits[t.id]?.unit?.trim() ?? t.unit,
       weekly: edits[t.id]?.weekly ?? t.weekly,
     }));
@@ -307,18 +308,13 @@ export function Welcome({ existing, busy, error, exit, apply }: Props) {
                       </label>
                       <label>
                         {tr("Goal")}
-                        <input
-                          type="number"
+                        <DecimalInput
                           disabled={disabled}
-                          min="0"
-                          max="1000000000"
-                          step="any"
+                          max={1000000000}
                           aria-label={tr("Goal for {{name}}", { name })}
                           placeholder={tr("No goal")}
                           value={goal(t)}
-                          onChange={(e) =>
-                            update(t.id, { goal: e.target.value })
-                          }
+                          onChange={(goal) => update(t.id, { goal })}
                         />
                       </label>
                       <label>

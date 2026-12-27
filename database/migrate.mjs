@@ -33,7 +33,11 @@ export async function migrate(owner, appPassword) {
     await db.query(
       "CREATE TABLE IF NOT EXISTS cadence.migrations (name text PRIMARY KEY)",
     );
-    for (const name of ["002_auth.sql", "003_google.sql"]) {
+    for (const name of [
+      "002_auth.sql",
+      "003_google.sql",
+      "004_tracker_appearance.sql",
+    ]) {
       const applied = await db.query(
         "SELECT 1 FROM cadence.migrations WHERE name=$1",
         [name],
