@@ -386,7 +386,7 @@ export function Landing({ local = false }: { local?: boolean }) {
         </h1>
         <p>
           {tr(
-            "Track your habits, set daily and weekly goals, and watch small steps add up.",
+            "Track and customize your habits, set daily and weekly goals, and watch small steps add up.",
           )}
         </p>
         <div className="hero-actions">

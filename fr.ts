@@ -6,8 +6,8 @@ export default {
   "Get started": "Commencer",
   "Get started free": "Commencer gratuitement",
   "Explore demo": "Voir la démo",
-  "Track your habits, set daily and weekly goals, and watch small steps add up.":
-    "Suivez vos habitudes, fixez vos objectifs et voyez vos progrès jour après jour.",
+  "Track and customize your habits, set daily and weekly goals, and watch small steps add up.":
+    "Suivez et personnalisez vos habitudes, fixez vos objectifs du jour et de la semaine et voyez vos progrès pas à pas.",
   "Try the preview": "Essayer",
   "Sample data": "Exemple",
   "Reset preview": "Réinitialiser l’aperçu",
