@@ -76,8 +76,11 @@ header .shell {
 }
 strong {
   font-size: 23px;
-  letter-spacing: -1px;
   font-weight: 850;
+}
+header strong,
+.welcome-bar strong {
+  letter-spacing: -1px;
 }
 nav {
   gap: 4px;
@@ -150,14 +153,23 @@ form[inert] {
 h1,
 h2 {
   margin: 0;
-  letter-spacing: -0.05em;
   font-weight: 800;
 }
 h1 {
   font-size: 38px;
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 22px;
+}
+main.shell {
+  word-spacing: 0.035em;
+}
+h1,
+h2,
+.stats strong,
+.name {
+  word-spacing: 0.07em;
 }
 .wrap,
 .choices {
@@ -318,7 +330,6 @@ article .bottom {
 }
 .goal-heading h2 {
   font-size: 20px;
-  letter-spacing: -0.03em;
 }
 .goal-heading::after {
   content: "";
@@ -427,7 +438,6 @@ nav .on svg {
 }
 .name {
   font-size: 17px;
-  letter-spacing: -0.4px;
   font-weight: 800;
   padding: 0;
   gap: 13px;

@@ -37,6 +37,7 @@
   font-size: 12px;
 }
 .takeaway {
+  margin-bottom: 16px;
   border-left: 3px solid var(--accent);
   padding: 10px 14px;
   background: #ffffff04;
