@@ -50,7 +50,7 @@ export function Liquid({
   tracker: t,
 }: {
   value: number;
-  tracker: Tracker;
+  tracker: Pick<Tracker, "name" | "unit" | "goal" | "weekly">;
 }) {
   const ratio = Math.min(1, value / t.goal);
   return (

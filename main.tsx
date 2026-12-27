@@ -60,6 +60,7 @@ import {
 import "@fontsource-variable/manrope";
 import "./style.css";
 import "./light.css";
+import { Landing } from "./Landing";
 import { ThemeProvider, ThemeToggle } from "./Theme";
 const pages = ["Dashboard", "Insights", "History"];
 const today = () => key(new Date());
@@ -855,6 +856,8 @@ createRoot(document.getElementById("root")!).render(
       <AuthGate>
         {(account) => <App key={account.ref} account={account} />}
       </AuthGate>
+    ) : location.pathname === "/" ? (
+      <Landing local />
     ) : (
       <App />
     )}

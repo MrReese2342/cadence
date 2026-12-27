@@ -78,6 +78,9 @@ export async function createSite(
     }),
   );
   site.use(express.static(assets, { index: "index.html", dotfiles: "deny" }));
+  site.get(["/login", "/register", "/app"], (_req, res) =>
+    res.sendFile(resolve(assets, "index.html")),
+  );
   const api = createApp(pool, { origin });
   api.set("trust proxy", proxyHops);
   site.use(api);

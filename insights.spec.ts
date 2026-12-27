@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test.use({ channel: "msedge" });
 test("Explore Insights on desktop and mobile", async ({ page }) => {
   page.setDefaultTimeout(5000);
-  await page.goto("http://localhost:5173");
+  await page.goto("http://localhost:5173/app");
   await page.getByRole("button", { name: "Insights" }).click();
   await expect(page.getByText("Current streak")).toBeVisible();
   if (

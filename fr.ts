@@ -1,4 +1,52 @@
 export default {
+  "Cadence · Daily habit tracker & weekly goals":
+    "Cadence · Suivi des habitudes et objectifs de la semaine",
+  Product: "Découvrir",
+  "How it works": "Mode d’emploi",
+  "Get started": "Commencer",
+  "Get started free": "Commencer gratuitement",
+  "Explore demo": "Voir la démo",
+  "Track your habits, set daily and weekly goals, and watch small steps add up.":
+    "Suivez vos habitudes, fixez vos objectifs et voyez vos progrès jour après jour.",
+  "Try the preview": "Essayer",
+  "Sample data": "Exemple",
+  "Reset preview": "Réinitialiser l’aperçu",
+  "Add {{amount}}": "Ajouter {{amount}}",
+  "Average over 14 days": "Moyenne sur 14 jours",
+  Yesterday: "Hier",
+  "Two days ago": "Avant-hier",
+  "Try the + buttons to log a sample entry.":
+    "Essayez les boutons + pour ajouter une saisie fictive.",
+  "See how your entries change each daily average.":
+    "Observez comment vos saisies modifient chaque moyenne quotidienne.",
+  "Review your last three days at a glance.":
+    "Retrouvez les trois derniers jours en un coup d’œil.",
+  "One day at a time.": "Un jour à la fois.",
+  "Choose a habit": "Choisissez une habitude",
+  "Pick an activity or create your own. Track walks in steps, runs in kilometers or reading in pages.":
+    "Choisissez ou créez une activité. Comptez vos pas, vos kilomètres de course ou vos pages lues.",
+  "Set your pace": "Trouvez votre rythme",
+  "Choose a daily or weekly goal. You can also skip the target and simply see what happens.":
+    "Fixez un objectif par jour ou par semaine. Vous pouvez aussi commencer sans objectif et observer vos habitudes.",
+  "See what changes": "Observez les changements",
+  "Log a little each day. Compare two habits to see how they change together over time.":
+    "Notez vos activités chaque jour. Comparez deux habitudes pour voir comment elles évoluent ensemble.",
+  "Common questions": "Questions fréquentes",
+  "Is Cadence free?": "Cadence est-il gratuit ?",
+  "Yes. You can create an account, track your habits and explore your progress for free.":
+    "Oui. La création du compte, le suivi des habitudes et l’analyse des progrès sont gratuits.",
+  "Can I track something unusual?": "Puis-je créer un suivi personnalisé ?",
+  "Yes. Create a tracker with your own name, unit, schedule and chart. You can change them later.":
+    "Oui. Choisissez un nom, une unité, une fréquence et un graphique. Vous pourrez les modifier plus tard.",
+  "Can I use Cadence on my phone?": "Puis-je utiliser Cadence sur mobile ?",
+  "Yes. Open webcadence.app in your mobile browser and sign in to see the same trackers you use on your computer.":
+    "Oui. Ouvrez webcadence.app dans votre navigateur mobile et connectez-vous pour retrouver les mêmes suivis que sur votre ordinateur.",
+  "Will the sample entries appear in my account?":
+    "Les exemples apparaîtront-ils dans mon compte ?",
+  "No. The preview runs in this page only. Your own dashboard starts with the activities you choose.":
+    "Non. Les exemples restent sur cette page. Votre tableau de bord commence avec les activités que vous choisissez.",
+  "Start with one small step.": "Faites le premier pas.",
+  "Back to top": "Retour en haut",
   "Switch to light mode": "Passer au mode clair",
   "Switch to dark mode": "Passer au mode sombre",
   "New unit selected. Enter a matching goal or leave it blank.":

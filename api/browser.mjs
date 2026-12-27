@@ -44,7 +44,32 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
               { times: 1 },
             );
             await page.goto(url);
-            await button("Create account").click();
+            await expect(
+              page.getByRole("heading", { name: "Find your rhythm." }),
+            ).toBeVisible();
+            await page.getByRole("link", { name: "Try the preview" }).click();
+            const stepsGoal = page.getByRole("progressbar", {
+              name: "Steps — Daily goal",
+            });
+            await expect(stepsGoal).toHaveAttribute("aria-valuenow", "82");
+            await page.getByRole("button", { name: "Add 500 steps" }).click();
+            await expect(stepsGoal).toHaveAttribute("aria-valuenow", "87");
+            await expect(page.locator(".sample-card").first()).toContainText(
+              "8,740",
+            );
+            await page.getByRole("button", { name: "History" }).click();
+            await expect(page.locator(".sample-history").first()).toContainText(
+              "8,740 steps",
+            );
+            await page.getByRole("button", { name: "Reset preview" }).click();
+            await expect(page.locator(".sample-card").first()).toContainText(
+              "8,240",
+            );
+            await page
+              .getByRole("link", { name: "Get started free" })
+              .first()
+              .click();
+            await expect(page).toHaveURL(url + "/register");
             await page.getByLabel("Email address").fill("alice@example.test");
             await page.locator("#password").fill("four violet clouds dance");
             await button("Create account").click();
@@ -243,6 +268,10 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             const click = (name) =>
               french.getByRole("button", { name, exact: true }).click();
             await french.goto(url);
+            await french
+              .getByRole("link", { name: "Se connecter", exact: true })
+              .first()
+              .click();
             await expect(french.locator("html")).toHaveAttribute("lang", "fr");
             await click("Passer au mode clair");
             await expect(french.locator("html")).toHaveCSS(

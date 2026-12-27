@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Landing } from "./Landing";
 import { ThemeToggle, useTheme } from "./Theme";
 import { tr, locale, LanguagePicker } from "./i18n";
 import { useEffect, useState, useRef, type ReactNode } from "react";
@@ -157,8 +158,12 @@ export function AuthGate({
     let active = true;
     auth("session")
       .then(({ user, googleId }) => {
-        if (active) setGoogleId(googleId);
-        if (active) setSession(user ? { user } : null);
+        if (!active) return;
+        if (user) history.replaceState(null, "", "/app");
+        else if (location.pathname === "/app")
+          history.replaceState(null, "", "/login");
+        setGoogleId(googleId);
+        setSession(user ? { user } : null);
       })
       .catch(() => {
         if (active) setOffline(true);
@@ -168,9 +173,11 @@ export function AuthGate({
     };
   }, [attempt]);
 
+  const accountChannel = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
     if (!session) return;
     const expire = () => {
+      history.replaceState(null, "", "/login");
       setNotice("Your session changed or expired. Sign in again.");
       setSession(null);
     };
@@ -178,6 +185,7 @@ export function AuthGate({
       if ((event as CustomEvent).detail === session.user.ref) expire();
     };
     const channel = new BroadcastChannel("cadence-account");
+    accountChannel.current = channel;
     channel.onmessage = (event) => {
       if (event.data !== session.user.ref) expire();
     };
@@ -187,6 +195,7 @@ export function AuthGate({
     );
     window.addEventListener("cadence-expired", expired);
     return () => {
+      accountChannel.current = null;
       channel.close();
       clearTimeout(timer);
       window.removeEventListener("cadence-expired", expired);
@@ -194,12 +203,16 @@ export function AuthGate({
   }, [session]);
 
   function change(result: Result | null) {
-    const channel = new BroadcastChannel("cadence-account");
+    // Reuse the listener so a password change cannot expire its own tab.
+    const channel =
+      accountChannel.current ?? new BroadcastChannel("cadence-account");
     channel.postMessage(result?.user.ref ?? null);
-    channel.close();
+    if (!accountChannel.current) channel.close();
     setNotice("");
+    history.replaceState(null, "", result ? "/app" : "/login");
     setSession(result);
   }
+  if (!session && location.pathname === "/") return <Landing />;
   if (session === undefined)
     return (
       <main className="shell connection">
@@ -239,10 +252,12 @@ export function AuthGate({
   return (
     <main className="auth-page">
       <div className="auth-art">
-        <strong>
-          <img src={logo} alt="" width="38" />
-          Cadence
-        </strong>
+        <a className="back-home" href="/">
+          <strong>
+            <img src={logo} alt="" width="38" />
+            Cadence
+          </strong>
+        </a>
         <div className="auth-headline">
           {tr("Find your")}
           <br />
@@ -454,7 +469,9 @@ function SignIn({
   onSuccess: (result: Result) => void;
   notice: string;
 }) {
-  const [action, setAction] = useState<Action>("login");
+  const [action, setAction] = useState<Action>(
+    location.pathname === "/register" ? "register" : "login",
+  );
   const [email, setEmail] = useState("");
   const [visible, show] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -462,6 +479,11 @@ function SignIn({
   const login = action === "login",
     register = action === "register";
   function switchTo(next: Action) {
+    history.replaceState(
+      null,
+      "",
+      next === "register" ? "/register" : "/login",
+    );
     setAction(next);
     show(false);
     setError("");

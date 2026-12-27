@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test.use({ channel: "msedge" });
 test("Personal tracking", async ({ page: p }) => {
   p.setDefaultTimeout(4000);
-  await p.goto("http://localhost:5173");
+  await p.goto("http://localhost:5173/app");
   await expect(p.locator("article svg.recharts-surface")).toHaveCount(6);
   const daily = p.getByRole("region", { name: "Daily goals" }),
     weekly = p.getByRole("region", { name: "Weekly goals" });

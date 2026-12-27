@@ -164,7 +164,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
                 const local = web.listen(Number(port), "127.0.0.1");
                 await once(local, "listening");
                 try {
-                  await page.goto(url);
+                  await page.goto(url + (first ? "/login" : "/app"));
                   if (first) {
                     await button("Create account").click();
                     await page
@@ -193,6 +193,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
                       .getByLabel("New password")
                       .fill("a dark sky full of stars");
                     await button("Save password").click();
+                    await expect(page.getByRole("dialog")).toBeHidden();
                     await button("Account").click();
                     await button("Sign out").click();
                     await page
@@ -318,7 +319,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
               const challenge = page.waitForResponse((r) =>
                 r.url().endsWith("/auth/google/challenge"),
               );
-              await page.goto(url);
+              await page.goto(url + "/login");
               const { nonce } = await (await challenge).json();
               claims = {
                 sub: "browser-subject",
