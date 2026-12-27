@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ThemeToggle, useTheme } from "./Theme";
 import { tr, locale, LanguagePicker } from "./i18n";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { ArrowRight, Eye, EyeOff, KeyRound, LogOut } from "lucide-react";
@@ -281,7 +282,10 @@ export function AuthGate({
         </svg>
       </div>
       <div className="auth-panel">
-        <LanguagePicker />
+        <div className="actions auth-preferences">
+          <ThemeToggle />
+          <LanguagePicker />
+        </div>
         <SignIn googleId={googleId} onSuccess={change} notice={notice} />
       </div>
     </main>
@@ -368,7 +372,8 @@ function GoogleButton({
       active = false;
     };
   }, [clientId]);
-  // Redrawing in a new language must not replace the authentication challenge.
+  const { light } = useTheme();
+  // Redrawing for theme or language changes must not replace the authentication challenge.
   useEffect(() => {
     const container = target.current;
     if (!widget || !container) return;
@@ -379,7 +384,7 @@ function GoogleButton({
       lastWidth = width;
       container.replaceChildren();
       widget.renderButton(container, {
-        theme: "filled_black",
+        theme: light ? "outline" : "filled_black",
         size: "large",
         shape: "pill",
         text: "continue_with",
@@ -389,7 +394,7 @@ function GoogleButton({
     });
     observer.observe(container);
     return () => observer.disconnect();
-  }, [widget, lang]);
+  }, [widget, lang, light]);
   return (
     <div className="google-login">
       <div className="google-button" hidden={!!link} ref={target} />

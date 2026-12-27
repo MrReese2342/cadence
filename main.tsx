@@ -59,11 +59,13 @@ import {
 } from "./model";
 import "@fontsource-variable/manrope";
 import "./style.css";
+import "./light.css";
+import { ThemeProvider, ThemeToggle } from "./Theme";
 const pages = ["Dashboard", "Insights", "History"];
 const today = () => key(new Date());
 const short = (day: string) =>
   date(day).toLocaleDateString(locale(), { month: "short", day: "numeric" });
-const tint = (t: Tracker) => ({ "--accent": t.color }) as CSSProperties;
+const tint = (t: Tracker) => ({ "--tracker": t.color }) as CSSProperties;
 // Load the charting library only when the dashboard actually renders a graph.
 const Chart = lazy(() => import("./Graph"));
 function Graph(props: Omit<ComponentProps<typeof Chart>, "short">) {
@@ -304,7 +306,7 @@ function App({ account }: { account?: Account }) {
               width="35"
               height="32"
               viewBox="0 0 35 32"
-              stroke="#73edc4"
+              stroke="var(--accent)"
               strokeWidth="5"
               strokeLinecap="round"
             >
@@ -757,6 +759,7 @@ function App({ account }: { account?: Account }) {
         {modal === "Settings" && (
           <div className="settings">
             <LanguagePicker />
+            <ThemeToggle label />
             <SoundToggle label />
             <button
               onClick={() => {
@@ -847,11 +850,13 @@ function App({ account }: { account?: Account }) {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  usesAccounts ? (
-    <AuthGate>
-      {(account) => <App key={account.ref} account={account} />}
-    </AuthGate>
-  ) : (
-    <App />
-  ),
+  <ThemeProvider>
+    {usesAccounts ? (
+      <AuthGate>
+        {(account) => <App key={account.ref} account={account} />}
+      </AuthGate>
+    ) : (
+      <App />
+    )}
+  </ThemeProvider>,
 );

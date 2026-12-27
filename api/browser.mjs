@@ -244,6 +244,15 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
               french.getByRole("button", { name, exact: true }).click();
             await french.goto(url);
             await expect(french.locator("html")).toHaveAttribute("lang", "fr");
+            await click("Passer au mode clair");
+            await expect(french.locator("html")).toHaveCSS(
+              "color-scheme",
+              "light",
+            );
+            await french.screenshot({
+              path: "test-results/light-login.png",
+              animations: "disabled",
+            });
             await click("Créer un compte");
             await french
               .getByLabel("Adresse e-mail")
@@ -251,6 +260,9 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             await french.locator("#password").fill("four violet clouds dance");
             await click("Créer un compte");
             const sounds = french.locator(".setup-sound");
+            await expect(
+              french.getByTitle("Passer au mode sombre"),
+            ).toBeVisible();
             await expect(sounds).toHaveAttribute("aria-pressed", "true");
             await sounds.click();
             await expect(sounds).toHaveAttribute("aria-pressed", "false");
@@ -320,9 +332,18 @@ await test("React dashboard with Express and PostgreSQL", async (t) => {
             await french.getByLabel("Langue").selectOption("en");
             await french.reload();
             await expect(french.locator("article")).toContainText("Steps");
+            await expect(french.locator("html")).toHaveCSS(
+              "color-scheme",
+              "light",
+            );
             await expect(french.locator("article")).toContainText("42 / 4,200");
             await expect(french.locator("article")).toHaveCount(1);
             await french.getByTitle("Settings").click();
+            await click("Switch to dark mode");
+            await expect(french.locator("html")).toHaveCSS(
+              "color-scheme",
+              "dark",
+            );
             await expect(french.locator(".setup-sound")).toHaveAttribute(
               "aria-pressed",
               "false",

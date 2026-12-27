@@ -70,7 +70,7 @@
 .language-picker option {
   background: #17181d;
 }
-.auth-panel > .language-picker {
+.auth-preferences {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -242,7 +242,7 @@
   .auth-panel {
     padding: 40px 24px;
   }
-  .auth-panel > .language-picker {
+  .auth-preferences {
     top: -66px;
     right: 20px;
   }

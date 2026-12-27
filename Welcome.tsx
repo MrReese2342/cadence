@@ -5,6 +5,7 @@ import { tr, displayTracker, LanguagePicker, locale } from "./i18n";
 import { feedback, SoundToggle } from "./Feedback";
 import logo from "./cadence.svg";
 import "./welcome.css";
+import { ThemeToggle } from "./Theme";
 
 const interests = [
   { label: "Movement", art: "running_shoe", ids: ["0", "18"] },
@@ -160,6 +161,7 @@ export function Welcome({ existing, busy, error, exit, apply }: Props) {
           Cadence
         </strong>
         <div className="actions">
+          <ThemeToggle />
           <SoundToggle />
           <LanguagePicker />
         </div>

@@ -1,4 +1,6 @@
 export default {
+  "Switch to light mode": "Passer au mode clair",
+  "Switch to dark mode": "Passer au mode sombre",
   "New unit selected. Enter a matching goal or leave it blank.":
     "Unité modifiée. Saisissez un nouvel objectif ou laissez le champ vide.",
   "Measured in {{unit}}": "Unité de mesure en {{unit}}",

@@ -184,8 +184,8 @@ function Calendar({ t, entries, end }: Props) {
                 background: p.value
                   ? "color-mix(in srgb,var(--accent) " +
                     (20 + 80 * Math.min(1, p.value / max)) +
-                    "%,#17181d)"
-                  : "#303139",
+                    "%,var(--cell-base,#17181d))"
+                  : "var(--cell-empty,#303139)",
               }}
             />
           ))}
@@ -282,7 +282,10 @@ function Relationship({
                         (100 * group.average) /
                           Math.max(groups.high.average, groups.low.average) +
                         "%",
-                      background: other.color,
+                      background:
+                        "color-mix(in srgb," +
+                        other.color +
+                        " var(--chart-strength,100%),#111825)",
                       opacity: i ? 0.6 : 1,
                     }}
                   />

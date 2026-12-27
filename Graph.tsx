@@ -63,8 +63,8 @@ export default function Graph({
         >
           <defs>
             <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              <stop stopColor={t.color} stopOpacity=".36" />
-              <stop offset="100%" stopColor={t.color} stopOpacity="0" />
+              <stop stopColor="var(--accent)" stopOpacity=".36" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <XAxis
@@ -83,20 +83,20 @@ export default function Graph({
             tickLine={false}
             domain={[0, large ? "auto" : (n: number) => Math.max(1, n)]}
           />
-          {large && <CartesianGrid vertical={false} stroke="#ffffff13" />}
+          {large && <CartesianGrid vertical={false} stroke="var(--edge)" />}
           {large && t.goal > 0 && (
             <ReferenceLine
               y={t.goal}
-              stroke={t.color}
+              stroke="var(--accent)"
               strokeDasharray="5 6"
               ifOverflow="extendDomain"
             />
           )}
           {large && (
             <Tooltip
-              cursor={{ fill: "#ffffff10" }}
+              cursor={{ fill: "var(--edge)" }}
               contentStyle={{
-                background: "#202127",
+                background: "var(--tooltip, #202127)",
                 border: 0,
                 borderRadius: 12,
               }}
@@ -111,7 +111,7 @@ export default function Graph({
           {t.bar ? (
             <Bar
               dataKey="value"
-              fill={t.color}
+              fill="var(--accent)"
               radius={[4, 4, 2, 2]}
               maxBarSize={large ? 42 : 14}
               isAnimationActive={false}
@@ -121,7 +121,7 @@ export default function Graph({
               dataKey="value"
               type="monotone"
               strokeWidth={2.6}
-              stroke={t.color}
+              stroke="var(--accent)"
               fill={"url(#" + id + ")"}
               isAnimationActive={false}
               dot={(p) => (
@@ -130,7 +130,7 @@ export default function Graph({
                   cx={p.cx}
                   cy={p.cy}
                   r={p.index === count - 1 ? 4 : 0}
-                  fill={t.color}
+                  fill="var(--accent)"
                 />
               )}
             />

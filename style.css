@@ -11,7 +11,14 @@
   --muted: #a2a3ae;
   --edge: #ffffff12;
 }
+article,
+section,
+.line {
+  --accent: var(--tracker, #73edc4);
+}
 body {
+  margin: 0;
+  background-color: #0b0c0f;
   min-height: 100vh;
   background-image: radial-gradient(
     ellipse at 30% 0%,
