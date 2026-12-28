@@ -29,6 +29,7 @@ import {
 import { createRoot } from "react-dom/client";
 import {
   Plus,
+  Share2,
   ChevronLeft,
   ChevronRight,
   Settings2,
@@ -77,6 +78,7 @@ const colorNames = [
   "Coral",
 ];
 const pages = ["Dashboard", "Insights", "History"];
+const WeeklyCard = lazy(() => import("./WeeklyCard"));
 const today = () => key(new Date());
 const short = (day: string) =>
   date(day).toLocaleDateString(locale(), { month: "short", day: "numeric" });
@@ -384,7 +386,21 @@ function App({ account }: { account?: Account }) {
           />
         )}
         <div className="row wrap top">
-          <h1>{tr(["Overview", "Insights", "History"][page])}</h1>
+          <div className="week-heading">
+            <h1>{tr(["Overview", "Insights", "History"][page])}</h1>
+            {!page && !!trackers.length && (
+              <button
+                className="week-open"
+                onClick={() => {
+                  setTip(null);
+                  M("Share week");
+                }}
+              >
+                <Share2 size={17} />
+                {tr("Share week")}
+              </button>
+            )}
+          </div>
           <div className="actions">
             <div className="switch">
               <button
@@ -568,6 +584,7 @@ function App({ account }: { account?: Account }) {
         )}
       </main>
       <dialog
+        className={modal === "Share week" ? "week-dialog" : undefined}
         ref={dialog}
         aria-labelledby="modal-title"
         onCancel={(event) => {
@@ -588,6 +605,16 @@ function App({ account }: { account?: Account }) {
         {error && <p role="alert">{tr(error)}</p>}
         {saving && <p role="status">{tr("Saving changes…")}</p>}
 
+        {modal === "Share week" && (
+          <Suspense fallback={<p>{tr("Preparing card…")}</p>}>
+            <WeeklyCard
+              day={day}
+              today={today()}
+              trackers={trackers}
+              entries={entries}
+            />
+          </Suspense>
+        )}
         {modal.endsWith("tracker") && (
           <form
             inert={saving}

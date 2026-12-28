@@ -1,3 +1,28 @@
+.week-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.week-open {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 30px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .week-heading {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .week-open {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
 * {
   box-sizing: border-box;
 }

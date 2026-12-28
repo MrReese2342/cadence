@@ -1,4 +1,30 @@
 export default {
+  "Share week": "Partager ma semaine",
+  "Weekly totals": "Totaux de la semaine",
+  "{{count}} / 7 days active": "{{count}} / 7 jours actifs",
+  "Find your rhythm.": "Trouvez votre rythme.",
+  "My week": "Ma semaine",
+  "Card title": "Titre de la carte",
+  "Previous week": "Semaine précédente",
+  "Next week": "Semaine suivante",
+  "Story · 9:16": "Story · 9:16",
+  "Post · 4:5": "Post · 4:5",
+  Highlights: "Temps forts",
+  Aurora: "Aurore",
+  Afterglow: "Crépuscule",
+  Moonrise: "Clair de lune",
+  "Show daily bars (Mon–Sun)": "Barres quotidiennes (lun. à dim.)",
+  "No entries this week. Try another week.":
+    "Aucune saisie cette semaine. Essayez une autre semaine.",
+  "Choose up to four highlights.": "Choisissez jusqu’à quatre temps forts.",
+  "Could not create the card.": "Impossible de créer la carte.",
+  "Preparing card…": "Création de la carte…",
+  "Download PNG": "Télécharger le PNG",
+  Share: "Partager",
+  "Sharing failed. Download the PNG instead.":
+    "Échec du partage. Téléchargez le PNG.",
+  "Only the preview is shared. Nothing is posted automatically.":
+    "Seul l’aperçu est partagé. Rien n’est publié automatiquement.",
   "Enter a number like 0.5 or 0,5.": "Saisissez un nombre comme 0,5 ou 0.5.",
   "Enter an amount greater than zero.":
     "Saisissez une quantité supérieure à zéro.",

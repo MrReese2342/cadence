@@ -96,6 +96,8 @@ export async function createSite(
             "https://accounts.google.com/gsi/style",
           ],
           "default-src": ["'self'"],
+          // Weekly previews use a local object URL, never a remote upload.
+          "img-src": ["'self'", "data:", "blob:"],
           "frame-ancestors": ["'none'"],
           "upgrade-insecure-requests": secure ? [] : null,
         },
