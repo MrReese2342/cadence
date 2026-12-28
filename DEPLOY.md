@@ -36,6 +36,16 @@ Check the health endpoint for HTTP 200. Register a test user, log an entry and r
 
 Registration is open. Mailbox verification, email delivery and MFA are outside this release. Restrict access at the hosting layer for a private beta. Keep request bodies, cookies, identity tokens and database URLs out of logs. Browser records and local accounts are separate from a new hosted database. A JSON export is a copy of tracker data, not a backup of credentials or a server import.
 
+## Optional Cloudflare Web Analytics
+
+1. In [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/), add the hostname from `APP_ORIGIN`, for example `webcadence.app`. Choose manual JS snippet installation. Leave DNS unchanged.
+2. The public token for `https://webcadence.app` is already configured. For another site or a replacement token, open the Cadence service in Render and select Environment. Set `CLOUDFLARE_WEB_ANALYTICS_TOKEN` to the public 32-character hexadecimal token from `data-cf-beacon`. Save and deploy. Cadence inserts the script automatically.
+3. Visit the homepage signed out. In browser network tools check for `beacon.min.js` and a request to `cloudflareinsights.com/cdn-cgi/rum`. Switch tabs to flush performance data. Allow a few minutes for the dashboard to update. Content blockers can prevent reporting.
+
+Only the HTTPS homepage on the configured host without a session cookie receives the beacon. Localhost, login, registration and workspace pages are excluded. This measures landing traffic, not signups. Set the variable to `off` and redeploy to disable reporting. Removing the variable restores the site default.
+
+Run `npm run build` then `node --test api/analytics-check.mjs` to check the HTML and security headers locally without contacting Cloudflare.
+
 ## Google sign-in
 
 1. Open [Google Auth Platform](https://console.cloud.google.com/auth/clients). Select or create a project, complete Branding and Audience, then choose **Create client → Web application**. If the project is in testing, add your account under Test users.

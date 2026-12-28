@@ -1,5 +1,7 @@
 import { once } from "node:events";
-import { access } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { parse } from "cookie";
+import { secureSessionCookie } from "./auth.js";
 import { resolve } from "node:path";
 import express from "express";
 import helmet from "helmet";
@@ -34,7 +36,20 @@ export function siteConfig(env: NodeJS.ProcessEnv) {
     .min(0)
     .max(10)
     .parse(env.TRUST_PROXY_HOPS ?? 0);
+  // Cloudflare exposes this public site identifier in the landing page HTML.
+  const token =
+    env.CLOUDFLARE_WEB_ANALYTICS_TOKEN ??
+    (origin.origin === "https://webcadence.app"
+      ? "a6e1c9ee8fac42dbb4b233372d79fb2c"
+      : undefined);
   return {
+    analyticsToken: secure
+      ? z
+          .string()
+          .trim()
+          .regex(/^[a-f0-9]{32}$/i)
+          .safeParse(token).data
+      : undefined,
     origin: origin.origin,
     port,
     host: secure ? "0.0.0.0" : "127.0.0.1",
@@ -49,20 +64,31 @@ export async function createSite(
   settings: ReturnType<typeof siteConfig>,
 ) {
   const assets = resolve("dist");
-  await access(resolve(assets, "index.html"));
+  const html = await readFile(resolve(assets, "index.html"), "utf8");
   await checkDatabase(pool);
   const { origin, secure, proxyHops } = settings;
   const site = express();
   site.disable("x-powered-by");
   site.set("trust proxy", proxyHops);
-  site.use(
+  const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
+  const headers = (analytics: boolean) =>
     helmet({
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
       referrerPolicy: { policy: "strict-origin-when-cross-origin" },
       contentSecurityPolicy: {
         directives: {
-          "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
-          "connect-src": ["'self'", "https://accounts.google.com/gsi/"],
+          "script-src": [
+            "'self'",
+            "https://accounts.google.com/gsi/client",
+            ...(analytics ? [beacon] : []),
+          ],
+          "connect-src": [
+            "'self'",
+            "https://accounts.google.com/gsi/",
+            ...(analytics
+              ? ["https://cloudflareinsights.com/cdn-cgi/rum"]
+              : []),
+          ],
           "frame-src": ["'self'", "https://accounts.google.com/gsi/"],
           "style-src": [
             "'self'",
@@ -75,8 +101,30 @@ export async function createSite(
         },
       },
       strictTransportSecurity: secure,
-    }),
-  );
+    });
+  const token = settings.analyticsToken;
+  if (token) {
+    const landing = html.replace(
+      "</body>",
+      `<script type="module" src="${beacon}" data-cf-beacon='{"token":"${token}","spa":false}'></script></body>`,
+    );
+    // Signed-in users visiting / go straight to their workspace in the same document.
+    site.get(
+      "/",
+      (req, res, next) => {
+        res.vary("Cookie").set("Cache-Control", "private, no-store");
+        if (
+          req.hostname !== new URL(origin).hostname ||
+          parse(req.headers.cookie ?? "")[secureSessionCookie]
+        )
+          return next("route");
+        next();
+      },
+      headers(true),
+      (_req, res) => res.send(landing),
+    );
+  }
+  site.use(headers(false));
   site.use(express.static(assets, { index: "index.html", dotfiles: "deny" }));
   site.get(["/login", "/register", "/app"], (_req, res) =>
     res.sendFile(resolve(assets, "index.html")),

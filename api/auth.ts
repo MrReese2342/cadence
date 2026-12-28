@@ -68,13 +68,15 @@ async function seed(
   }
 }
 
+export const secureSessionCookie = "__Host-cadence";
+
 export function browserAuth(pool: Pool, origin: string) {
   const router = Router();
   const secure = origin.startsWith("https://");
   // Browsers share cookies across ports. Keep local demos and the persistent
   // local dashboard independent, even when both use 127.0.0.1.
   const cookie = (req: Request) =>
-    secure ? "__Host-cadence" : "cadence-" + req.socket.localPort;
+    secure ? secureSessionCookie : "cadence-" + req.socket.localPort;
   const flags = { path: "/", httpOnly: true, secure, sameSite: "lax" as const };
   const tokenHash = (req: Request) =>
     digest(parse(req.headers.cookie ?? "")[cookie(req)] ?? "");
