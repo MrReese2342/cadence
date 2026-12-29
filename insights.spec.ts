@@ -1,5 +1,41 @@
 import { test, expect } from "@playwright/test";
 test.use({ channel: "msedge" });
+test("French step averages round to whole steps while litres retain decimals", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
+  await page.addInitScript(() => {
+    localStorage.setItem("cadence.language", "fr");
+    const base = { weekly: false, bar: false, color: "#73edc4" };
+    const trackers = [
+      {
+        ...base,
+        id: "walk",
+        name: "Marche",
+        unit: "pas",
+        goal: 10000,
+        icon: 0,
+      },
+      { ...base, id: "water", name: "Eau", unit: "L", goal: 2, icon: 3 },
+    ];
+    const entries = [2000, 3000, 8900, 3700, 1800, 1500, 4200, 2707].flatMap(
+      (value, i) =>
+        trackers.map(({ id }, j) => ({
+          id: id + i,
+          tracker: id,
+          date: "2026-12-" + (21 + i),
+          value: j ? 1.5 : value,
+        })),
+    );
+    localStorage.setItem("cadence-demo", JSON.stringify({ trackers, entries }));
+  });
+  await page.goto("http://localhost:5173/app");
+  await page.getByRole("button", { name: "Analyses" }).click();
+  const average = page.locator(".stats strong").last();
+  await expect(average).toHaveText("3 476 pas", { timeout: 5000 });
+  await page.getByLabel("Suivi à analyser").selectOption("water");
+  await expect(average).toHaveText("1,5 L");
+});
 test("Explore Insights on desktop and mobile", async ({ page }) => {
   page.setDefaultTimeout(5000);
   await page.goto("http://localhost:5173/app");

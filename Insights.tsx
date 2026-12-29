@@ -5,6 +5,12 @@ import { compare, streaks, summarize } from "./analytics";
 import { series, date, type Tracker, type Entry } from "./model";
 import "./insights.css";
 
+// Round only for display. Keep the underlying measurements for comparisons.
+const displayAverage = (value: number, unit: string, digits: number) =>
+  /^(pas|steps?)$/i.test(unit.trim())
+    ? Math.round(value)
+    : Number(value.toFixed(digits));
+
 type Props = {
   t: Tracker;
   entries: Entry[];
@@ -78,7 +84,9 @@ export function Insights(
             <ChartNoAxesCombined />
             {tr("Average")}
           </span>
-          <strong>{logged ? fmt(+mean.toFixed(4)) + " " + t.unit : "—"}</strong>
+          <strong>
+            {logged ? fmt(displayAverage(mean, t.unit, 4)) + " " + t.unit : "—"}
+          </strong>
           <small>
             {tr("{{count}} logged {{unit}}", {
               count: logged,
@@ -223,7 +231,7 @@ function Relationship({
   );
   const period = unit(weekly, 1),
     units = unit(weekly, 2);
-  const round = (n: number) => Number(n.toFixed(2));
+  const round = (n: number) => displayAverage(n, other.unit, 2);
   const difference = groups
     ? round(round(groups.high.average) - round(groups.low.average))
     : 0;
