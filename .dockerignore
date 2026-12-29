@@ -20,3 +20,6 @@
 !database/migrate.mjs
 !database/release.mjs
 *.spec.ts
+
+!public/notifications.js
+!public/notification-icon.svg

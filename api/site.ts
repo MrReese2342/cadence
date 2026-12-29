@@ -128,7 +128,7 @@ export async function createSite(
   }
   site.use(headers(false));
   site.use(express.static(assets, { index: "index.html", dotfiles: "deny" }));
-  site.get(["/login", "/register", "/app"], (_req, res) =>
+  site.get(["/login", "/register", "/app", "/admin"], (_req, res) =>
     res.sendFile(resolve(assets, "index.html")),
   );
   const api = createApp(pool, { origin });

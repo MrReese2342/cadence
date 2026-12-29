@@ -9,6 +9,7 @@ import { initial, templates } from "../model.js";
 import { withAccount } from "./database.js";
 import { trackingStore } from "./store.js";
 import { trackerBody } from "./validation.js";
+import { notifications } from "./notifications.js";
 
 const credentials = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -72,6 +73,7 @@ export const secureSessionCookie = "__Host-cadence";
 
 export function browserAuth(pool: Pool, origin: string) {
   const router = Router();
+  const alerts = notifications(pool, origin);
   const secure = origin.startsWith("https://");
   // Browsers share cookies across ports. Keep local demos and the persistent
   // local dashboard independent, even when both use 127.0.0.1.
@@ -96,6 +98,27 @@ export function browserAuth(pool: Pool, origin: string) {
       return;
     }
     next();
+  });
+
+  // Keep the anonymous rate limit separate from persistent sign-in attempts.
+  const views = new Map<string, number>();
+  const reset = setInterval(() => views.clear(), 600_000);
+  reset.unref();
+  router.post("/visit", async (req, res) => {
+    const key = digest(req.ip ?? "unknown");
+    const hits = views.get(key) ?? 0;
+    if (
+      !parse(req.headers.cookie ?? "")[cookie(req)] &&
+      !/bot|crawler|spider|preview|headless/i.test(
+        req.get("User-Agent") ?? "",
+      ) &&
+      hits < 30 &&
+      (hits > 0 || views.size < 10000)
+    ) {
+      views.set(key, hits + 1);
+      await alerts.visit();
+    }
+    res.sendStatus(204);
   });
 
   async function issue(db: PoolClient, account: string, previous: string) {
@@ -198,6 +221,7 @@ export function browserAuth(pool: Pool, origin: string) {
       if (!session)
         return res.status(409).json({ error: "Sign in again to continue." });
       const { token, ref, expiresAt } = session;
+      if (!account) alerts.notify("registration");
       res.clearCookie(cookie(req) + "-google", flags);
       res.cookie(cookie(req), token, { ...flags, maxAge: lifetime });
       res.json({
@@ -288,6 +312,7 @@ export function browserAuth(pool: Pool, origin: string) {
       }
     }
     // Housekeeping must not hide an already committed registration.
+    if (register) alerts.notify("registration");
     await pool
       .query(
         "DELETE FROM cadence.auth_limits WHERE resets_at <= now() OR bucket=$1",
@@ -340,6 +365,7 @@ export function browserAuth(pool: Pool, origin: string) {
     res.locals.identity = row;
     next();
   });
+  router.use("/admin", alerts.router);
   // Keep the catalog name and appearance. Replays never overwrite an edited tracker.
   router.post("/starters", async (req, res) => {
     const choices = z

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Landing } from "./Landing";
+import { Admin } from "./Admin";
 import { ThemeToggle, useTheme } from "./Theme";
 import { tr, locale, LanguagePicker } from "./i18n";
 import { useEffect, useState, useRef, type ReactNode } from "react";
@@ -159,7 +160,8 @@ export function AuthGate({
     auth("session")
       .then(({ user, googleId }) => {
         if (!active) return;
-        if (user) history.replaceState(null, "", "/app");
+        if (user && location.pathname !== "/admin")
+          history.replaceState(null, "", "/app");
         else if (location.pathname === "/app")
           history.replaceState(null, "", "/login");
         setGoogleId(googleId);
@@ -209,9 +211,29 @@ export function AuthGate({
     channel.postMessage(result?.user.ref ?? null);
     if (!accountChannel.current) channel.close();
     setNotice("");
-    history.replaceState(null, "", result ? "/app" : "/login");
+    history.replaceState(
+      null,
+      "",
+      result ? (location.pathname === "/admin" ? "/admin" : "/app") : "/login",
+    );
     setSession(result);
   }
+  useEffect(() => {
+    if (session !== null || location.pathname !== "/") return;
+    const timer = setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      void fetch("/api/visit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Cadence-Client": "dashboard",
+        },
+        body: "{}",
+        keepalive: true,
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [session]);
   if (!session && location.pathname === "/") return <Landing />;
   if (session === undefined)
     return (
@@ -238,6 +260,8 @@ export function AuthGate({
       </main>
     );
   if (session) {
+    if (location.pathname === "/admin")
+      return <Admin key={session.user.ref} session={session.user.ref} />;
     return children({
       ...session.user,
       changePassword: async (fields) => {

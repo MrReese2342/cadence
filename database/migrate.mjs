@@ -37,6 +37,7 @@ export async function migrate(owner, appPassword) {
       "002_auth.sql",
       "003_google.sql",
       "004_tracker_appearance.sql",
+      "005_notifications.sql",
     ]) {
       const applied = await db.query(
         "SELECT 1 FROM cadence.migrations WHERE name=$1",
