@@ -116,7 +116,11 @@ export function browserAuth(pool: Pool, origin: string) {
       (hits > 0 || views.size < 10000)
     ) {
       views.set(key, hits + 1);
-      await alerts.visit();
+      await alerts.visit(
+        req.body?.source,
+        req.get("User-Agent") ?? "",
+        req.get("Accept-Language") ?? "",
+      );
     }
     res.sendStatus(204);
   });

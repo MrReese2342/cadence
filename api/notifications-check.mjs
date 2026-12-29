@@ -10,6 +10,33 @@ import { withCluster, freePort } from "../database/cluster.mjs";
 import { migrate } from "../database/migrate.mjs";
 import { createPool } from "../build-api/api/database.js";
 import { createSite, siteConfig } from "../build-api/api/site.js";
+import { classifySource } from "../build-api/traffic.js";
+
+test("Referrals use explicit tags first and never accept lookalike domains", () => {
+  const home = new URL("https://webcadence.app/");
+  assert.equal(
+    classifySource(home, "https://www.linkedin.com/feed/"),
+    "linkedin",
+  );
+  assert.equal(
+    classifySource(home, "https://mrreese2342.github.io/portfolio/"),
+    "portfolio",
+  );
+  assert.equal(
+    classifySource(home, "https://tiktok.com.example.test/"),
+    "other",
+  );
+  assert.equal(classifySource(home, ""), "direct");
+  assert.equal(classifySource(home, home.href), "direct");
+  assert.equal(
+    classifySource(new URL("?utm_source=TikTok", home), "https://linkedin.com"),
+    "tiktok",
+  );
+  assert.equal(
+    classifySource(new URL("?utm_source=private-address", home), ""),
+    "other",
+  );
+});
 
 test("Private dashboard, subscription lifecycle and Web Push", async (t) => {
   await withCluster(
@@ -144,12 +171,46 @@ test("Private dashboard, subscription lifecycle and Web Push", async (t) => {
             (
               await anon.request.post(origin + "/api/visit", {
                 headers,
-                data: {},
+                data: { source: i ? "untrusted-text" : "linkedin" },
               })
             ).status(),
             204,
           );
         await expect.poll(() => sent.mock.callCount()).toBe(2);
+        const visitor = await browser.newPage({
+          userAgent: "Mozilla/5.0 (iPhone) Mobile Safari/604.1",
+          locale: "fr-FR",
+        });
+        const hit = visitor.waitForResponse(
+          (r) => r.url().endsWith("/api/visit"),
+          { timeout: 8000 },
+        );
+        await visitor.goto(
+          origin + "/?utm_source=tiktok&utm_campaign=private-text",
+        );
+        const recorded = await hit;
+        assert.equal(recorded.status(), 204);
+        assert.deepEqual(recorded.request().postDataJSON(), {
+          source: "tiktok",
+        });
+        await visitor.close();
+        await page.reload();
+        await page
+          .getByRole("button", { name: /TikTok/ })
+          .click({ timeout: 5000 });
+        await expect(page.locator(".traffic-value")).toContainText("Mobile");
+        await page.getByRole("button", { name: "Langue" }).click();
+        await expect(page.locator(".traffic-value")).toContainText("Français");
+        await page.getByText("Liens de partage").click();
+        assert.ok(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        if (process.env.ADMIN_PREVIEW)
+          await page
+            .locator(".traffic")
+            .screenshot({ path: "test-results/traffic.png" });
         const other = await signup(anon, "other@example.test");
         await expect.poll(() => sent.mock.callCount()).toBe(3);
         assert.equal(
@@ -169,7 +230,22 @@ test("Private dashboard, subscription lifecycle and Web Push", async (t) => {
         );
         const report = await (await get()).json();
         assert.equal(report.days.length, 7);
-        assert.equal(report.days.at(-1).views, 2);
+        assert.equal(report.days.at(-1).views, 3);
+        assert.deepEqual(
+          report.traffic
+            .filter((r) => r.metric === "device")
+            .map((r) => r.source)
+            .sort(),
+          ["direct", "linkedin", "tiktok"],
+        );
+        assert.equal(
+          report.traffic.reduce((s, r) => s + r.views, 0),
+          12,
+        );
+        assert.doesNotMatch(
+          JSON.stringify(report),
+          /untrusted-text|private-text|Mozilla/,
+        );
         assert.equal(report.days.at(-1).registrations, 2);
         assert.equal(report.total, 2);
         assert.ok(!JSON.stringify(report).includes("example.test"));

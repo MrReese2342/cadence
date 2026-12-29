@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Bell, ArrowLeft, Users, Eye, UserPlus } from "lucide-react";
 import logo from "./cadence.svg";
 import "./admin.css";
+import { Traffic } from "./Audience";
+import type { TrafficRow } from "./traffic";
 
 const categories = {
   visits: "Visites de l’accueil",
@@ -11,6 +13,7 @@ const categories = {
 type Settings = Record<keyof typeof categories, boolean>;
 type Day = { day: string; views: number; registrations: number };
 type Report = {
+  traffic: TrafficRow[];
   publicKey: string;
   total: number;
   days: Day[];
@@ -193,6 +196,7 @@ export function Admin({ session }: { session: string }) {
               </div>
             ))}
           </div>
+          <Traffic rows={report.traffic ?? []} today={today.day} />
           <div className="admin-columns">
             <section>
               <h2>Les 7 derniers jours</h2>

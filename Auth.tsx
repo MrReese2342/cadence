@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Landing } from "./Landing";
 import { Admin } from "./Admin";
+import { classifySource } from "./traffic";
 import { ThemeToggle, useTheme } from "./Theme";
 import { tr, locale, LanguagePicker } from "./i18n";
 import { useEffect, useState, useRef, type ReactNode } from "react";
@@ -228,7 +229,10 @@ export function AuthGate({
           "Content-Type": "application/json",
           "X-Cadence-Client": "dashboard",
         },
-        body: "{}",
+        referrerPolicy: "origin",
+        body: JSON.stringify({
+          source: classifySource(new URL(location.href), document.referrer),
+        }),
         keepalive: true,
       }).catch(() => {});
     }, 1500);

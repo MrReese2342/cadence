@@ -7,3 +7,4 @@ GRANT SELECT, INSERT, DELETE ON cadence.sessions TO cadence_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cadence.auth_limits TO cadence_app;
 GRANT SELECT ON cadence.notification_owner TO cadence_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON cadence.push_devices, cadence.visit_days TO cadence_app;
+GRANT SELECT, INSERT, UPDATE ON cadence.traffic TO cadence_app;
