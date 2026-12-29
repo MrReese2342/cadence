@@ -24,7 +24,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
       const server = app.listen(0, "127.0.0.1");
       await once(server, "listening");
       const base = "http://127.0.0.1:" + server.address().port;
-      const password = "the violet lake sparkles";
+      const password = "violet lake!";
       const email = "test@example.com";
       async function call(
         path,
@@ -78,7 +78,7 @@ await test("Compiled Cadence with migrated PostgreSQL", async (t) => {
               from: "https://other.example",
             });
             await call("auth/register", 400, {
-              body: { email, password: "short" },
+              body: { email, password: password.slice(0, -1) },
             });
             const alice = await call("auth/register", 201, {
               body: { email, password },

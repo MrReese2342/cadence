@@ -1,6 +1,6 @@
 # Phase 3.4 — Who owns this entry?
 
-Run `npm run local` and open [Cadence](http://127.0.0.1:3000). Create an account with a passphrase of at least 15 characters. Save your password in a password manager. Email is a login identifier. Cadence does not verify the mailbox or send reset links.
+Run `npm run local` and open [Cadence](http://127.0.0.1:3000). Create an account with a passphrase of at least 12 characters. Save your password in a password manager. Email is a login identifier. Cadence does not verify the mailbox or send reset links.
 
 ## Follow a sign-in
 

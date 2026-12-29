@@ -17,8 +17,8 @@ const credentials = z.strictObject({
 const signup = credentials.extend({
   personalize: z.boolean().optional(),
   password: credentials.shape.password.refine(
-    (s) => Array.from(s).length >= 15 && !!s.trim(),
-    "Use at least 15 characters.",
+    (s) => Array.from(s).length >= 12 && !!s.trim(),
+    "Use at least 12 characters.",
   ),
 });
 const changePassword = z.strictObject({

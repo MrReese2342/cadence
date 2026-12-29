@@ -127,8 +127,8 @@ export function AccountControls({ account }: { account: Account }) {
               name="password"
               required
               autoComplete="new-password"
-              placeholder={tr("At least 15 characters")}
-              minLength={15}
+              placeholder={tr("At least 12 characters")}
+              minLength={12}
               maxLength={256}
             />
           </label>
@@ -556,11 +556,11 @@ function SignIn({
               id="password"
               name="password"
               maxLength={256}
-              minLength={login ? 1 : 15}
+              minLength={login ? 1 : 12}
               autoComplete={login ? "current-password" : "new-password"}
               type={visible ? "text" : "password"}
               placeholder={
-                login ? tr("Enter your password") : tr("At least 15 characters")
+                login ? tr("Enter your password") : tr("At least 12 characters")
               }
             />
             <button
@@ -574,7 +574,7 @@ function SignIn({
           {!login && (
             <small>
               {tr(
-                "Use 15 or more characters. A few unrelated words work well.",
+                "Use 12 or more characters. A few unrelated words work well.",
               )}
             </small>
           )}

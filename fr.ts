@@ -212,11 +212,11 @@ export default {
   Password: "Mot de passe",
   "New password": "Nouveau mot de passe",
   "Enter your password": "Saisissez votre mot de passe",
-  "At least 15 characters": "15 caractères minimum",
+  "At least 12 characters": "12 caractères minimum",
   "Hide password": "Masquer le mot de passe",
   "Show password": "Afficher le mot de passe",
-  "Use 15 or more characters. A few unrelated words work well.":
-    "Utilisez au moins 15 caractères. Essayez plusieurs mots sans lien entre eux.",
+  "Use 12 or more characters. A few unrelated words work well.":
+    "Utilisez au moins 12 caractères. Essayez plusieurs mots sans lien entre eux.",
   "Please wait…": "Un instant…",
   "Sign in": "Se connecter",
   "Create account": "Créer un compte",
@@ -422,7 +422,7 @@ export default {
   "Please sign in again.": "Veuillez vous reconnecter.",
   "Incorrect current password.": "Mot de passe actuel incorrect.",
   "Choose a different new password.": "Choisissez un autre mot de passe.",
-  "Use at least 15 characters.": "Utilisez au moins 15 caractères.",
+  "Use at least 12 characters.": "Utilisez au moins 12 caractères.",
   "Invalid email address": "Adresse e-mail non valide",
   "Check the form and try again.": "Vérifiez les champs puis réessayez.",
   "Access denied. Check the API session and reload.":
