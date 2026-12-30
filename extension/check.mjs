@@ -59,7 +59,13 @@ test("Popup shares the session, logs decimals and updates the open site", async 
           "X-Cadence-Client": "popup",
           Origin: ext,
         };
+        const store = {
+          ...privileged,
+          Origin: "chrome-extension://amgebkgekkmnbaglhhndgiiemppfefjc",
+        };
         for (const [path, Origin] of [
+          ["auth/logout", store.Origin],
+          ["entries", store.Origin.slice(0, -1) + "a"],
           ["auth/logout", ext],
           ["entries", ext.slice(0, -1) + "a"],
         ]) {
@@ -151,12 +157,18 @@ test("Popup shares the session, logs decimals and updates the open site", async 
         await popup.reload();
         await expect(water.locator(".quick")).toHaveText("+250");
         assert.equal((await changeUnit("L")).status(), 200);
-        assert.equal((await set("L", 0.7)).status(), 200);
+        assert.equal((await set("L", 0.7, store)).status(), 200);
+        const saved = await browser.request.post(origin + "/api/entries", {
+          headers: store,
+          data: { tracker: id, date: "2025-01-01", value: 0.7 },
+        });
+        assert.equal(saved.status(), 201);
         const logout = await browser.request.post(origin + "/api/auth/logout", {
           headers: { ...headers, "X-Cadence-Session": ref },
           data: {},
         });
         assert.ok(logout.ok());
+        assert.equal((await set("L", 1, store)).status(), 401);
         assert.equal((await set("L", 1)).status(), 401);
         await popup.reload();
         await expect(popup.locator("footer a")).toHaveAttribute(

@@ -70,6 +70,10 @@ async function seed(
 }
 
 export const secureSessionCookie = "__Host-cadence";
+const popupOrigins = new Set([
+  "chrome-extension://amgebkgekkmnbaglhhndgiiemppfefjc", // Chrome Web Store
+  "chrome-extension://hiicdalegadfnmkhokckadadpokhgnif", // Unpacked development build
+]);
 
 export function browserAuth(pool: Pool, origin: string) {
   const router = Router();
@@ -89,11 +93,9 @@ export function browserAuth(pool: Pool, origin: string) {
       origin === "loopback"
         ? "http://127.0.0.1:" + req.socket.localPort
         : origin;
-    // The unpacked popup has a fixed origin (extension/manifest.json).
     // Keep popup writes limited to entries and quick-add preferences.
     if (
-      req.get("Origin") ===
-        "chrome-extension://hiicdalegadfnmkhokckadadpokhgnif" &&
+      popupOrigins.has(req.get("Origin") ?? "") &&
       req.get("X-Cadence-Client") === "popup" &&
       ((req.method === "POST" && req.path === "/entries") ||
         (req.method === "PUT" && req.path === "/quick-add"))
