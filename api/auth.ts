@@ -89,6 +89,16 @@ export function browserAuth(pool: Pool, origin: string) {
       origin === "loopback"
         ? "http://127.0.0.1:" + req.socket.localPort
         : origin;
+    // The unpacked popup has a fixed origin (extension/manifest.json).
+    // Keep popup writes limited to entries and quick-add preferences.
+    if (
+      req.get("Origin") ===
+        "chrome-extension://hiicdalegadfnmkhokckadadpokhgnif" &&
+      req.get("X-Cadence-Client") === "popup" &&
+      ((req.method === "POST" && req.path === "/entries") ||
+        (req.method === "PUT" && req.path === "/quick-add"))
+    )
+      return next();
     if (
       req.get("X-Cadence-Client") !== "dashboard" ||
       (req.get("Origin") && req.get("Origin") !== expected) ||

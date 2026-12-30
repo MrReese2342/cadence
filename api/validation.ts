@@ -22,7 +22,10 @@ export const trackerBody = z.strictObject({
   weekly: z.boolean(),
   bar: z.boolean(),
   color: z.enum(colors),
-  icon: z.int().min(0).max(icons.length - 1),
+  icon: z
+    .int()
+    .min(0)
+    .max(icons.length - 1),
 }) satisfies z.ZodType<Omit<Tracker, "id">>;
 
 export const entryBody = z.strictObject({
@@ -30,6 +33,17 @@ export const entryBody = z.strictObject({
   date: day,
   value: z.number().positive(),
 }) satisfies z.ZodType<Omit<Entry, "id">>;
+
+export const quickAddBody = z.strictObject({
+  id,
+  unit: trackerBody.shape.unit,
+  value: z
+    .number()
+    .min(0.0001)
+    .max(Number.MAX_SAFE_INTEGER)
+    .refine((n) => Number(n.toFixed(4)) === n, "Use up to four decimal places.")
+    .nullable(),
+});
 
 export const entryFilters = z
   .strictObject({

@@ -7,6 +7,7 @@ import {
   entryBody,
   entryFilters,
   identifier,
+  quickAddBody,
   trackerBody,
 } from "./validation.js";
 
@@ -100,6 +101,13 @@ export function createApp(pool: Pool, access: Access) {
     });
   }
 
+  app.get("/api/quick-add", async (_req, res: AccountResponse) => {
+    res.json(await res.locals.store.quickTrackers());
+  });
+  app.put("/api/quick-add", async (req, res: AccountResponse) => {
+    const { id, unit, value } = quickAddBody.parse(req.body);
+    sendRow(res, await res.locals.store.setQuickAdd(id, unit, value));
+  });
   app.get("/api/trackers", async (_req, res: AccountResponse) => {
     res.json(await res.locals.store.trackers());
   });

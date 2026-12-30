@@ -112,6 +112,7 @@ export async function withCluster(work, { initialize = true } = {}) {
       psql("004_tracker_appearance.sql");
       psql("005_notifications.sql");
       psql("006_traffic.sql");
+      psql("007_quick_add.sql");
     }
     return await work({
       psql,

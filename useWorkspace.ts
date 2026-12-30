@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { initial, valid, type Data, type Entry, type Tracker } from "./model";
 import { ApiError, trackingApi } from "./trackingApi";
 
@@ -88,14 +88,32 @@ export function useWorkspace(sessionRef = "") {
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
+  const loadedRequest = useRef<{ api: typeof api; attempt: number } | null>(
+    null,
+  );
   useEffect(() => {
     if (!connected) return;
+    const refresh = () => setAttempt((n) => n + 1);
+    window.addEventListener("cadence-entry-added", refresh);
+    return () => window.removeEventListener("cadence-entry-added", refresh);
+  }, []);
+
+  useEffect(() => {
+    if (!connected || saving) return;
+    // Defer external refreshes during a save, without reloading on every edit.
+    if (
+      loadedRequest.current?.api === api &&
+      loadedRequest.current.attempt === attempt
+    )
+      return;
     const controller = new AbortController();
     const { signal } = controller;
     api.load(signal).then(
       (loaded) => {
-        if (!signal.aborted) setData(loaded);
+        if (!signal.aborted) {
+          loadedRequest.current = { api, attempt };
+          setData(loaded);
+        }
       },
       (reason) => {
         if (!signal.aborted)
@@ -107,7 +125,7 @@ export function useWorkspace(sessionRef = "") {
       },
     );
     return () => controller.abort();
-  }, [attempt, api]);
+  }, [attempt, api, saving]);
 
   async function save(change: Change) {
     if (!data || saving) return false;

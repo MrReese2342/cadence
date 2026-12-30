@@ -21,6 +21,22 @@ export function trackingStore(pool: Pool, accountId: string) {
   }
 
   return {
+    quickTrackers() {
+      return rows<Tracker & { quickAdd: number | null }>(
+        `SELECT ${trackerFields}, quick_add::float8 AS "quickAdd"
+         FROM cadence.trackers WHERE account_id=$1 ORDER BY name,id`,
+      );
+    },
+    async setQuickAdd(id: string, unit: string, value: number | null) {
+      return (
+        await rows<{ id: string; quickAdd: number | null }>(
+          `UPDATE cadence.trackers SET quick_add=$4
+         WHERE account_id=$1 AND id=$2 AND unit=$3
+         RETURNING id, quick_add::float8 AS "quickAdd"`,
+          [id, unit, value],
+        )
+      )[0];
+    },
     trackers() {
       return rows<Tracker>(
         `SELECT ${trackerFields} FROM cadence.trackers
@@ -57,7 +73,8 @@ export function trackingStore(pool: Pool, accountId: string) {
     async replaceTracker(id: string, t: Omit<Tracker, "id">) {
       return (
         await rows<Tracker>(
-          `UPDATE cadence.trackers SET name=$3, unit=$4, goal=$5, weekly=$6, bar=$7, color=$8, icon=$9
+          `UPDATE cadence.trackers SET name=$3, unit=$4, goal=$5, weekly=$6, bar=$7, color=$8, icon=$9,
+           quick_add=CASE WHEN unit=$4 THEN quick_add END
          WHERE account_id=$1 AND id=$2 RETURNING ${trackerFields}`,
           [id, t.name, t.unit, t.goal, t.weekly, t.bar, t.color, t.icon],
         )

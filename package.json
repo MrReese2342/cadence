@@ -5,6 +5,9 @@
     "node": ">=22.14.0"
   },
   "scripts": {
+    "extension": "tsc -p extension && node extension/build.mjs",
+    "extension:local": "npm run extension -- --local",
+    "test:extension": "npm run build && npm run extension -- --test && node --test extension/check.mjs",
     "test": "playwright test",
     "test:db": "node database/check.mjs",
     "test:api": "node --import tsx --test api/integration.mjs",
@@ -48,6 +51,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
     "@types/pg": "^8.23.1",

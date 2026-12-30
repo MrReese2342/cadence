@@ -1,0 +1,274 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  width: 384px;
+  color: #f5f7fb;
+  background: #0d0e11;
+  font:
+    14px "Manrope Variable",
+    sans-serif;
+  color-scheme: dark;
+  --accent: #73edc4;
+}
+header,
+footer,
+.row,
+form,
+button,
+a,
+.summary,
+.summary h2,
+.overall,
+.language-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  padding: 16px 18px;
+  font-size: 20px;
+  letter-spacing: -0.7px;
+  font-weight: 850;
+}
+.language-picker {
+  margin-left: auto;
+  color: #b1b8c2;
+  gap: 3px;
+}
+select {
+  border: none;
+  background: #0d0e11;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button,
+a,
+input {
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: #28292f;
+  color: inherit;
+  font-weight: 750;
+}
+button,
+a {
+  cursor: pointer;
+  justify-content: center;
+  min-width: 32px;
+  height: 34px;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+button:hover,
+a:hover {
+  filter: brightness(1.23);
+}
+button:active,
+a:active {
+  transform: scale(0.96);
+}
+:disabled {
+  opacity: 0.63;
+  cursor: default;
+}
+main {
+  max-height: 448px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 16px;
+}
+.weekly {
+  --accent: #b49aff;
+}
+section + section {
+  margin-top: 18px;
+}
+.summary {
+  padding: 4px 4px 3px;
+  gap: 12px;
+  min-height: 32px;
+}
+.summary::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ffffff1a;
+}
+.summary h2 {
+  order: -1;
+  font-size: 16px;
+  letter-spacing: -0.45px;
+  margin: 0;
+}
+.summary h2 svg,
+.overall {
+  color: var(--accent);
+}
+.overall {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.overall svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  transform: rotate(-90deg);
+}
+.overall circle {
+  transition: stroke-dashoffset 0.5s ease;
+}
+article {
+  border-radius: 16px;
+  background: #191a20;
+  border: 1px solid #ffffff0c;
+  padding: 12px 10px;
+  margin-top: 7px;
+  scroll-margin: 10px;
+}
+.row img {
+  margin: 0 3px;
+  filter: drop-shadow(0 3px 4px #0005);
+}
+.info {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-right: 5px;
+}
+strong {
+  font-weight: 800;
+}
+strong svg {
+  color: var(--accent);
+}
+small {
+  display: block;
+  color: #bbc1cc;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.quick {
+  min-width: 60px;
+  max-width: 118px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--accent) 13%, #191a20);
+  color: var(--accent);
+}
+.editor {
+  margin-top: 12px;
+  scroll-margin: 10px;
+}
+.modes {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: #101115;
+  border-radius: 12px;
+}
+.modes button {
+  flex: 1;
+  background: transparent;
+  color: #bbc1cc;
+  font-size: 13px;
+  height: 30px;
+}
+.modes [aria-pressed="true"] {
+  color: var(--accent);
+  background: #292c32;
+  border-radius: 9px;
+}
+.editor small {
+  margin-top: 9px;
+}
+.editor form span {
+  max-width: 90px;
+  overflow-wrap: anywhere;
+  color: #bbc1cc;
+}
+.reset {
+  background: transparent;
+  color: var(--accent);
+  padding: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+form {
+  margin-top: 10px;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 12px;
+}
+form button {
+  padding: 0 14px;
+  background: var(--accent);
+  color: #111;
+}
+footer {
+  padding: 14px 16px 16px;
+}
+a {
+  width: 100%;
+  height: 43px;
+  background: #f6f7fa;
+  color: #111;
+  text-decoration: none;
+  border-radius: 24px;
+}
+.notice {
+  color: #c3c6cd;
+  text-align: center;
+  padding: 30px 14px;
+  background: #18191f;
+  border-radius: 14px;
+}
+.liquid,
+.fill-level {
+  display: block;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #ffffff13;
+  height: 5px;
+  margin-top: 7px;
+}
+.fill-level {
+  margin: 0;
+  height: 100%;
+  background: color-mix(in srgb, var(--accent) 52%, transparent);
+  transition: width 0.5s ease;
+}
+.fill-level svg {
+  display: block;
+  width: 200%;
+  height: 100%;
+  fill: var(--accent);
+}
+.ripple {
+  opacity: 0.6;
+  animation: wave 3s linear infinite;
+}
+.front {
+  opacity: 1;
+  animation: wave 4s infinite linear reverse;
+}
+@keyframes wave {
+  to {
+    transform: translateX(-80px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
