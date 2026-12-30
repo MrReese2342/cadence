@@ -100,6 +100,7 @@ export default {
     "Non. Les exemples restent sur cette page. Votre tableau de bord commence avec les activités que vous choisissez.",
   "Start with one small step.": "Faites le premier pas.",
   "Back to top": "Retour en haut",
+  Privacy: "Confidentialité",
   "Switch to light mode": "Passer au mode clair",
   "Switch to dark mode": "Passer au mode sombre",
   "New unit selected. Enter a matching goal or leave it blank.":

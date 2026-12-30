@@ -435,6 +435,7 @@ export function Landing({ local = false }: { local?: boolean }) {
       <footer>
         <Brand />
         <ThemeToggle />
+        <a href={locale() === "fr" ? "/privacy-fr" : "/privacy"}>{tr("Privacy")}</a>
         <a href="#top">{tr("Back to top")} ↑</a>
       </footer>
     </main>

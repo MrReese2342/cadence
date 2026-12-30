@@ -65,6 +65,8 @@ html:has(.landing) {
 }
 .mast,
 .landing footer {
+  flex-wrap: wrap;
+  gap: 8px 14px;
   width: min(90%, 1480px);
   margin: auto;
   height: 90px;

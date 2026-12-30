@@ -127,6 +127,10 @@ export async function createSite(
     );
   }
   site.use(headers(false));
+  // Public documents, independent of login, analytics and the React app.
+  site.get(["/privacy", "/privacy-fr"], (req, res) =>
+    res.sendFile(resolve(assets, req.path.startsWith("/privacy-fr") ? "privacy-fr.html" : "privacy.html")),
+  );
   site.use(express.static(assets, { index: "index.html", dotfiles: "deny" }));
   site.get(["/login", "/register", "/app", "/admin"], (_req, res) =>
     res.sendFile(resolve(assets, "index.html")),
