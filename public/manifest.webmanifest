@@ -1,0 +1,21 @@
+{
+  "id": "/app",
+  "name": "Cadence – Habit Tracker",
+  "short_name": "Cadence",
+  "description": "Track your habits and follow daily and weekly goals.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#101114",
+  "background_color": "#101114",
+  "icons": [
+    { "src": "/cadence-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/cadence-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/cadence-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

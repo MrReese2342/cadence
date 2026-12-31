@@ -22,6 +22,9 @@
 *.spec.ts
 
 !public/notifications.js
+!public/app-worker.js
+!public/manifest.webmanifest
+!public/cadence-*.png
 !public/notification-icon.svg
 !public/privacy.html
 !public/privacy-fr.html

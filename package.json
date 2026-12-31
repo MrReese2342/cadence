@@ -7,6 +7,7 @@
   "scripts": {
     "extension": "tsc -p extension && node extension/build.mjs",
     "extension:local": "npm run extension -- --local",
+    "test:install": "npm run build && node --test api/install-check.mjs",
     "test:extension": "npm run build && npm run extension -- --test && node --test extension/check.mjs",
     "test": "playwright test",
     "test:db": "node database/check.mjs",

@@ -1,0 +1,48 @@
+.closing .install-cadence {
+  margin: 18px auto 0;
+  color: var(--mint);
+  font-size: 15px;
+  font-weight: 750;
+}
+.settings .install-cadence {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.install-help img {
+  border-radius: 12px;
+}
+.install-help h2 {
+  flex: 1;
+  font-size: 20px;
+}
+.install-help ol {
+  padding: 0;
+  margin: 22px 0;
+  list-style: none;
+  counter-reset: step;
+}
+.install-help li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin: 14px 0;
+  line-height: 1.55;
+}
+.install-help li::before {
+  counter-increment: step;
+  content: counter(step);
+  flex: none;
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 50%;
+  width: 26px;
+  line-height: 26px;
+  text-align: center;
+}
+.install-help p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}

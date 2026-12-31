@@ -1,4 +1,5 @@
 import { CoffeeInvite, CoffeeLink } from "./Coffee";
+import { InstallCadence } from "./InstallCadence";
 import { useTranslation } from "react-i18next";
 import { tr, fmt, locale, displayTracker, LanguagePicker } from "./i18n";
 import { Insights } from "./Insights";
@@ -869,6 +870,7 @@ function App({ account }: { account?: Account }) {
             <LanguagePicker />
             <ThemeToggle label />
             <SoundToggle label />
+            <InstallCadence />
             <button
               onClick={() => {
                 closeDialog();

@@ -1,4 +1,5 @@
 import { CoffeeLink } from "./Coffee";
+import { InstallCadence } from "./InstallCadence";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import {
@@ -432,6 +433,7 @@ export function Landing({ local = false }: { local?: boolean }) {
       <div className="closing reveal">
         <h2>{tr("Start with one small step.")}</h2>
         {start}
+        <InstallCadence />
       </div>
       <footer>
         <Brand />
