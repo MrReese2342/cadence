@@ -20,7 +20,6 @@ button,
 a,
 .summary,
 .summary h2,
-.overall,
 .language-picker {
   display: flex;
   align-items: center;
@@ -111,20 +110,6 @@ section + section {
 .overall {
   color: var(--accent);
 }
-.overall {
-  font-size: 15px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.overall svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.5;
-  transform: rotate(-90deg);
-}
-.overall circle {
-  transition: stroke-dashoffset 0.5s ease;
-}
 article {
   border-radius: 16px;
   background: #191a20;
@@ -213,6 +198,11 @@ form button {
   padding: 0 14px;
   background: var(--accent);
   color: #111;
+}
+footer a.coffee-link {
+  flex: 0 0 43px;
+  background: #f4ce6910;
+  border: 1px solid #f4ce6924;
 }
 footer {
   padding: 14px 16px 16px;

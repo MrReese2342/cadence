@@ -8,6 +8,11 @@ test("Personal tracking", async ({ page: p }) => {
     weekly = p.getByRole("region", { name: "Weekly goals" });
   await expect(daily.locator("article")).toHaveCount(4);
   await expect(weekly.locator("article")).toHaveCount(2);
+  const dailyProgress = daily.getByRole("progressbar", { name: "Daily goals" });
+  const weeklyProgress = weekly.getByRole("progressbar", { name: "Weekly goals" });
+  // Sleep has no target and must not dilute the daily average.
+  await expect(dailyProgress).toHaveAttribute("aria-valuenow", "76");
+  await expect(weeklyProgress).toHaveAttribute("aria-valuenow", "63");
   await expect(
     weekly.getByRole("progressbar", { name: /Exercise/ }),
   ).toHaveAttribute("aria-valuenow", "66");
@@ -27,6 +32,8 @@ test("Personal tracking", async ({ page: p }) => {
   await p.waitForTimeout(600);
   await p.screenshot({ path: "test-results/dashboard.png" });
   await p.getByText("Start tracking").click();
+  await expect(dailyProgress).toHaveAttribute("aria-valuenow", "0");
+  await expect(weeklyProgress).toHaveAttribute("aria-valuenow", "0");
   await expect(p.getByText("View demo")).toBeVisible();
   await p.setViewportSize({ width: 320, height: 820 });
   const create = p.getByText("New tracker", { exact: true });

@@ -2,7 +2,7 @@ import { valid, type Data, type Entry, type Tracker } from "./model";
 
 // The cookie authenticates the user. The public ref identifies the session
 // this tab loaded and cannot authenticate a request by itself.
-export function trackingApi(ref: string) {
+export function trackingApi(ref: string, onFirstTracker?: () => void) {
   async function request(
     path: string,
     {
@@ -68,6 +68,12 @@ export function trackingApi(ref: string) {
     const saved: T = await response.json();
     if (!saved?.id || (id && saved.id !== id))
       throw new Error("Unexpected record");
+    if (
+      collection === "trackers" &&
+      !id &&
+      response.headers.get("X-Cadence-First-Tracker") === "1"
+    )
+      onFirstTracker?.();
     return saved;
   }
 

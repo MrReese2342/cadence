@@ -53,10 +53,16 @@ export function trackingStore(pool: Pool, accountId: string) {
       )[0];
     },
     async createTracker(t: Omit<Tracker, "id">) {
+      // Claim this milestone atomically with the insert, even across tabs.
       return (
-        await rows<Tracker>(
-          `INSERT INTO cadence.trackers (account_id, id, name, unit, goal, weekly, bar, color, icon)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${trackerFields}`,
+        await rows<Tracker & { first: boolean }>(
+          `WITH milestone AS (
+             UPDATE cadence.accounts SET created_tracker=true
+             WHERE id=$1 AND NOT created_tracker RETURNING id
+           )
+           INSERT INTO cadence.trackers (account_id, id, name, unit, goal, weekly, bar, color, icon)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING ${trackerFields}, EXISTS (SELECT 1 FROM milestone) AS first`,
           [
             randomUUID(),
             t.name,

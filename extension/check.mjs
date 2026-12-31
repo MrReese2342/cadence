@@ -79,6 +79,12 @@ test("Popup shares the session, logs decimals and updates the open site", async 
         await site.goto(origin + "/app");
         await site.waitForSelector("article", { timeout: 5000 });
         await popup.reload();
+        for (const page of [popup, site]) {
+          await expect(page.locator(".coffee-link")).toHaveAttribute(
+            "href",
+            "https://buymeacoffee.com/webcadence",
+          );
+        }
         const water = popup
           .locator("article")
           .filter({ hasText: /Eau|Water/ })

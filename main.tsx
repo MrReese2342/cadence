@@ -1,3 +1,4 @@
+import { CoffeeInvite, CoffeeLink } from "./Coffee";
 import { useTranslation } from "react-i18next";
 import { tr, fmt, locale, displayTracker, LanguagePicker } from "./i18n";
 import { Insights } from "./Insights";
@@ -204,6 +205,7 @@ function App({ account }: { account?: Account }) {
   }
   async function save(change: Change) {
     if (await workspace.save(change)) {
+      if (workspace.firstTracker) workspace.dismissFirstTracker();
       feedback("saved");
       if (tip === 0 && change.type === "saveEntry") {
         S(change.entry.tracker);
@@ -449,6 +451,9 @@ function App({ account }: { account?: Account }) {
             </button>
           </div>
         </div>
+        {workspace.firstTracker && !modal && tip === null && (
+          <CoffeeInvite close={workspace.dismissFirstTracker} />
+        )}
         {!page &&
           [false, true].map((weekly) => {
             const group = cards.filter(
@@ -582,6 +587,7 @@ function App({ account }: { account?: Account }) {
               })}
           </section>
         )}
+        {!workspace.firstTracker && <div className="coffee-footer"><CoffeeLink /></div>}
       </main>
       <dialog
         className={modal === "Share week" ? "week-dialog" : undefined}

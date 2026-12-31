@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
-import { tr, fmt, displayTracker } from "./i18n";
+import "./goal-progress.css";
+import { tr, locale, fmt, displayTracker } from "./i18n";
 import { defaultIcon, icons, templates, type Tracker } from "./model";
 
 export function iconSource(art: string) {
@@ -53,6 +54,48 @@ export function Liquid({
   );
 }
 
+export function GoalProgress({
+  goals,
+  name,
+}: {
+  goals: { tracker: Tracker; value: number }[];
+  name: string;
+}) {
+  if (!goals.length) return null;
+  // Each goal contributes equally, even when the units differ.
+  const percent = Math.floor(
+    (goals.reduce(
+      (sum, { tracker: t, value }) => sum + Math.min(1, value / t.goal),
+      0,
+    ) *
+      100) /
+      goals.length,
+  );
+  return (
+    <span
+      className="overall"
+      role="progressbar"
+      aria-label={name}
+      aria-valuenow={percent}
+    >
+      {percent}
+      {locale() === "fr" ? " %" : "%"}
+      <svg aria-hidden="true" width="25" height="25" viewBox="0 0 28 28">
+        <circle cx="14" cy="14" r="11" opacity=".16" />
+        <circle
+          cx="14"
+          cy="14"
+          r="11"
+          pathLength="100"
+          strokeDasharray="100"
+          strokeDashoffset={100 - percent}
+          strokeLinecap={percent ? "round" : "butt"}
+        />
+      </svg>
+    </span>
+  );
+}
+
 export function GoalHeading({
   cards,
   weekly,
@@ -61,14 +104,13 @@ export function GoalHeading({
   weekly: boolean;
 }) {
   const goals = cards.filter(({ tracker: t }) => t.goal > 0);
+  const name = tr(weekly ? "Weekly goals" : "Daily goals");
   const done = goals.filter(({ tracker: t, value }) => value >= t.goal).length;
   return (
     <div className="goal-heading">
-      <h2 id={weekly ? "weekly" : "daily"}>
-        {tr(weekly ? "Weekly goals" : "Daily goals")}
-      </h2>
+      <h2 id={weekly ? "weekly" : "daily"}>{name}</h2>
       {goals.length > 0 && (
-        <span>
+        <span className="goal-count">
           {done === goals.length ? (
             <>
               <Check size={16} />
@@ -79,6 +121,7 @@ export function GoalHeading({
           )}
         </span>
       )}
+      <GoalProgress goals={goals} name={name} />
     </div>
   );
 }

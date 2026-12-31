@@ -1,3 +1,4 @@
+import { CoffeeLink } from "../Coffee";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,7 @@ import {
 import { series, type Tracker } from "../model";
 import { displayTracker, fmt, locale, tr, LanguagePicker } from "../i18n";
 import { decimal, DecimalInput } from "../DecimalInput";
-import { iconSource, Liquid, trackerArt } from "../Overview";
+import { GoalProgress, iconSource, Liquid, trackerArt } from "../Overview";
 import logo from "../cadence.svg";
 import type { Snapshot, Reply } from "./worker";
 import "@fontsource-variable/manrope";
@@ -265,21 +266,11 @@ function Popup() {
             const cards = state.trackers
               .filter((t) => t.weekly === weekly)
               .map((t) => ({
-                t,
+                tracker: t,
                 value: series(t, state.entries, state.day, 1)[0].value,
               }));
             if (!cards.length) return null;
-            const goals = cards.filter(({ t }) => t.goal > 0);
-            const percent = goals.length
-              ? Math.floor(
-                  (goals.reduce(
-                    (sum, { t, value }) => sum + Math.min(1, value / t.goal),
-                    0,
-                  ) *
-                    100) /
-                    goals.length,
-                )
-              : 0;
+            const goals = cards.filter(({ tracker }) => tracker.goal > 0);
             const name = tr(weekly ? "Weekly goals" : "Daily goals");
             return (
               <section key={name} className={weekly ? "weekly" : "daily"}>
@@ -292,36 +283,9 @@ function Popup() {
                     )}
                     {name}
                   </h2>
-                  {goals.length > 0 && (
-                    <span
-                      className="overall"
-                      role="progressbar"
-                      aria-label={name}
-                      aria-valuenow={percent}
-                    >
-                      {percent}
-                      {fr ? " %" : "%"}
-                      <svg
-                        aria-hidden="true"
-                        width="25"
-                        height="25"
-                        viewBox="0 0 28 28"
-                      >
-                        <circle cx="14" cy="14" r="11" opacity=".16" />
-                        <circle
-                          cx="14"
-                          cy="14"
-                          r="11"
-                          pathLength="100"
-                          strokeDasharray="100"
-                          strokeDashoffset={100 - percent}
-                          strokeLinecap={percent ? "round" : "butt"}
-                        />
-                      </svg>
-                    </span>
-                  )}
+                  <GoalProgress goals={goals} name={name} />
                 </div>
-                {cards.map(({ t, value }) => {
+                {cards.map(({ tracker: t, value }) => {
                   const label = displayTracker(t),
                     step = t.quickAdd ?? suggestion(t);
                   const editing = edit === t.id;
@@ -416,6 +380,7 @@ function Popup() {
               : "Open Cadence"}{" "}
           <ArrowUpRight size={17} />
         </a>
+        {typeof state !== "string" && <CoffeeLink compact />}
       </footer>
     </>
   );

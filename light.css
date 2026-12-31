@@ -160,14 +160,17 @@
     :is(
       .on,
       .mode,
-      .goal-heading span,
+      .goal-heading .goal-count,
       .auth-box .auth-demo,
       .setup button[aria-pressed="true"]
     ) {
     background: var(--mint);
     color: var(--accent);
   }
-  & #weekly + span {
+  & #weekly ~ .overall {
+    color: #574197;
+  }
+  & #weekly + .goal-count {
     background: #ede8ff;
     color: #574197;
   }

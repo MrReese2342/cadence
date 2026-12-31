@@ -79,7 +79,11 @@ async function apply(
 }
 
 export function useWorkspace(sessionRef = "") {
-  const api = useMemo(() => trackingApi(sessionRef), [sessionRef]);
+  const [firstTracker, setFirstTracker] = useState(false);
+  const api = useMemo(
+    () => trackingApi(sessionRef, () => setFirstTracker(true)),
+    [sessionRef],
+  );
   const [data, setData] = useState<Data | null>(() =>
     connected
       ? null
@@ -135,6 +139,18 @@ export function useWorkspace(sessionRef = "") {
       const next = await apply(data, change, api);
       if (!connected) localStorage.setItem(storage, JSON.stringify(next));
       else if (!valid(next)) throw new Error("Invalid API response");
+      if (
+        !connected &&
+        !demo &&
+        change.type === "saveTracker" &&
+        !change.tracker.id
+      ) {
+        const key = storage + ".createdTracker";
+        if (!localStorage.getItem(key)) {
+          localStorage.setItem(key, "1");
+          setFirstTracker(!data.trackers.some((t) => !/^\d+$/.test(t.id)));
+        }
+      }
       setData(next);
       return true;
     } catch (reason) {
@@ -155,6 +171,8 @@ export function useWorkspace(sessionRef = "") {
     data,
     connected,
     temporary: source === "temporary",
+    firstTracker,
+    dismissFirstTracker: () => setFirstTracker(false),
     demo,
     storage,
     saving,

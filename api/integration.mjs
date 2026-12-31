@@ -22,7 +22,7 @@ await test("Cadence HTTP API with PostgreSQL", async (t) => {
     const base = `http://127.0.0.1:${server.address().port}/api`;
     async function request(
       path,
-      { method = "GET", token = alice, body, status = 200 } = {},
+      { method = "GET", token = alice, body, status = 200, first } = {},
     ) {
       const response = await fetch(base + path, {
         method,
@@ -32,6 +32,11 @@ await test("Cadence HTTP API with PostgreSQL", async (t) => {
         },
         body: typeof body === "string" ? body : JSON.stringify(body),
       });
+      if (first !== undefined)
+        assert.equal(
+          response.headers.get("X-Cadence-First-Tracker"),
+          first ? "1" : null,
+        );
       const raw = await response.text();
       assert.equal(
         response.status,
@@ -67,6 +72,7 @@ await test("Cadence HTTP API with PostgreSQL", async (t) => {
         async () => {
           const tracker = await request("/trackers", {
             method: "POST",
+            first: true,
             body: magnesium,
             status: 201,
           });
@@ -166,11 +172,28 @@ await test("Cadence HTTP API with PostgreSQL", async (t) => {
       );
 
       await t.test(
+        "Deleting a tracker does not reset the first creation milestone",
+        async () => {
+          const another = await request("/trackers", {
+            method: "POST",
+            body: magnesium,
+            status: 201,
+            first: false,
+          });
+          await request("/trackers/" + another.id, {
+            method: "DELETE",
+            status: 204,
+          });
+        },
+      );
+
+      await t.test(
         "A failed write rolls back and the next account can reuse the connection",
         async () => {
           const tracker = await request("/trackers", {
             token: bob,
             method: "POST",
+            first: true,
             body: magnesium,
             status: 201,
           });

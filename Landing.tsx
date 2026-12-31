@@ -1,3 +1,4 @@
+import { CoffeeLink } from "./Coffee";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import {
@@ -436,6 +437,7 @@ export function Landing({ local = false }: { local?: boolean }) {
         <Brand />
         <ThemeToggle />
         <a href={locale() === "fr" ? "/privacy-fr" : "/privacy"}>{tr("Privacy")}</a>
+        <CoffeeLink />
         <a href="#top">{tr("Back to top")} ↑</a>
       </footer>
     </main>

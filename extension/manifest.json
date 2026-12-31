@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cadence",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Log daily and weekly habits from your toolbar with Cadence.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsn0FYTlp8Ls4XASUcup5gJqk716wXO1MBL0hetKlvvvO4H/vUvIesibtFOo/DN2DHueo6BN300Dh5wvBN5CvvHyy1bZ0uzU6WPS1yP24ZPp0iApU1vnmYw3QqZIRScmZarnH0ObkoO/vvePO/tgk5XqNwDhl+PGm1BuNJw1CKHKW1RDLqh7dHhhfZNsLobAWRVb6gf2wKI3zFyNcJtdYHmLaknfIlnp94SYN/VoRbKCucNVWZHa/VRMQrD38v/fFPfYN9LzvJztQNCexQnU6RRhiMKp+TgL4e36rohIPcHqRSh2KtEwhcbtmfkk6K6+D4k5VH1Pm1pjQGPRlhL2rJQIDAQAB",
   "icons": { "128": "icon.png" },

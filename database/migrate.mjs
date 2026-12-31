@@ -40,6 +40,7 @@ export async function migrate(owner, appPassword) {
       "005_notifications.sql",
       "006_traffic.sql",
       "007_quick_add.sql",
+      "008_first_tracker.sql",
     ]) {
       const applied = await db.query(
         "SELECT 1 FROM cadence.migrations WHERE name=$1",

@@ -116,9 +116,10 @@ export function createApp(pool: Pool, access: Access) {
     sendRow(res, await res.locals.store.tracker(id));
   });
   app.post("/api/trackers", async (req, res: AccountResponse) => {
-    const tracker = await res.locals.store.createTracker(
+    const { first, ...tracker } = await res.locals.store.createTracker(
       trackerBody.parse(req.body),
     );
+    if (first) res.set("X-Cadence-First-Tracker", "1");
     res
       .location("/api/trackers/" + tracker.id)
       .status(201)
